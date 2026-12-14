@@ -33,6 +33,16 @@
   .toast .sub { color: var(--text-tertiary); font-size: 12px; margin-left: 4px; }
   .stats { overflow: visible; }
   .stat.has-tooltip { position: relative; cursor: default; }
+  .filters-popover { min-width: 300px; max-width: 340px; left: 0; right: auto; }
+  .filter-group { padding: 8px 12px; }
+  .filter-group + .filter-group { border-top: 1px solid var(--border-muted); }
+  .filter-group-title { font-size: 11px; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-tertiary); margin-bottom: 6px; }
+  .filter-options { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+  .filter-options.vertical { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .filter-options .checkbox, .filter-options .radio { font-size: 12.5px; }
+  .filter-trigger .caret { color: var(--text-tertiary); }
+  .filter-trigger .badge { margin-left: 2px; }
+  .badge[hidden] { display: none; }
   .stat-tooltip {
     display: none; position: absolute; top: calc(100% + 10px); left: 0; z-index: 10;
     min-width: 260px; padding: 10px 12px;
@@ -127,12 +137,37 @@
   </section>
 
   <div class="toolbar">
-    <label class="input sm filter-input"><span class="prefix"><i data-icon="filter"></i></span><input type="text" placeholder="Filtrar categoría o subcategoría…"></label>
-    <div class="segmented sm">
-      <button type="button" class="is-active">Estimado y real</button>
-      <button type="button">Solo estimado</button>
-      <button type="button">Solo real</button>
+    <div class="popover-anchor">
+      <button class="btn sm filter-trigger" type="button" data-popover="#filtrosPresupuesto" aria-haspopup="dialog" aria-expanded="false">
+        <i data-icon="sliders"></i> Filtros
+        <span class="badge accent" data-filter-count hidden>0</span>
+        <i data-icon="chevron-down" class="caret"></i>
+      </button>
+      <div class="popover filters-popover" id="filtrosPresupuesto" role="dialog" aria-label="Filtros de presupuesto">
+        <div class="popover-header">
+          <span><b>Filtros</b></span>
+          <button class="btn xs ghost" type="button">Restablecer</button>
+        </div>
+        <div class="filter-group">
+          <div class="filter-group-title">Mostrar</div>
+          <div class="filter-options vertical">
+            <label class="radio"><input type="radio" name="vista-presupuesto" value="ambos" checked> Estimado y real</label>
+            <label class="radio"><input type="radio" name="vista-presupuesto" value="estimado"> Solo estimado</label>
+            <label class="radio"><input type="radio" name="vista-presupuesto" value="real"> Solo real</label>
+          </div>
+        </div>
+        <div class="filter-group">
+          <div class="filter-group-title">Estado vs. presupuesto</div>
+          <div class="filter-options vertical">
+            <label class="checkbox"><input type="checkbox" name="estado-presupuesto" value="dentro"> <span class="pill outline success" style="height:18px;font-size:11px;"><span class="dot"></span>Dentro</span></label>
+            <label class="checkbox"><input type="checkbox" name="estado-presupuesto" value="cerca"> <span class="pill outline attention" style="height:18px;font-size:11px;"><span class="dot"></span>Cerca del límite ≥ 85 %</span></label>
+            <label class="checkbox"><input type="checkbox" name="estado-presupuesto" value="pasado"> <span class="pill outline danger" style="height:18px;font-size:11px;"><span class="dot"></span>Pasado ≤ 15 %</span></label>
+            <label class="checkbox"><input type="checkbox" name="estado-presupuesto" value="muy-pasado"> <span class="pill outline done" style="height:18px;font-size:11px;"><span class="dot"></span>Muy pasado</span></label>
+          </div>
+        </div>
+      </div>
     </div>
+    <label class="input sm filter-input"><span class="prefix"><i data-icon="filter"></i></span><input type="text" placeholder="Filtrar categoría o subcategoría…"></label>
     <span class="spacer"></span>
     <span class="legend-pills">
       <span class="pill outline success"><span class="dot"></span>Dentro</span>
