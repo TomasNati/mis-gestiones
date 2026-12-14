@@ -27,11 +27,28 @@
   .months .strip-end { gap: 10px; padding-left: 10px; margin-left: 4px; }
   .months .strip-end .switch { white-space: nowrap; }
   .months--multi .year { margin-right: 4px; }
-  .pct-input { width: 92px; }
   .filter-input { width: 250px; }
   .legend-pills { display: inline-flex; align-items: center; gap: 6px; }
   .legend-pills .pill { height: 22px; font-weight: 400; }
   .toast .sub { color: var(--text-tertiary); font-size: 12px; margin-left: 4px; }
+  .stats { overflow: visible; }
+  .stat.has-tooltip { position: relative; cursor: default; }
+  .stat-tooltip {
+    display: none; position: absolute; top: calc(100% + 10px); left: 0; z-index: 10;
+    min-width: 260px; padding: 10px 12px;
+    background: var(--bg-overlay); border: 1px solid var(--border-soft); border-radius: var(--radius);
+    box-shadow: var(--shadow-overlay); font-size: 12px; color: var(--text-secondary);
+  }
+  .stat.has-tooltip:hover .stat-tooltip,
+  .stat.has-tooltip:focus-within .stat-tooltip { display: block; }
+  .stat-tooltip .title { color: var(--text-primary); font-weight: 500; margin-bottom: 8px; font-size: 12px; }
+  .stat-tooltip .row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 3px 0; }
+  .stat-tooltip .row + .row { border-top: 1px solid var(--border-muted); }
+  .stat-tooltip .name { color: var(--text-secondary); }
+  .stat-tooltip .amount { font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .stat-tooltip .amount.over { color: var(--danger); }
+  .stat-tooltip .amount.over-much { color: var(--done); }
+  .stat-tooltip .note { margin-top: 8px; color: var(--text-tertiary); font-size: 11px; }
 </style>
 </head>
 <body data-page="finanzas-presupuesto">
@@ -90,10 +107,18 @@
       <div class="value">−$ 1.363.247</div>
       <div class="delta down"><i data-icon="arrow-down-right"></i> 21% por debajo</div>
     </div>
-    <div class="stat">
-      <div class="label">Sobre presupuesto</div>
+    <div class="stat has-tooltip" tabindex="0" aria-describedby="over-budget-tooltip">
+      <div class="label">Sobre presupuesto <i data-icon="info" class="sm" style="color: var(--text-tertiary);"></i></div>
       <div class="value">4 subcategorías</div>
       <div class="delta">2 por poco · 2 por mucho</div>
+      <div class="stat-tooltip" id="over-budget-tooltip" role="tooltip">
+        <div class="title">Ítems sobre presupuesto (septiembre)</div>
+        <div class="row"><span class="name">Restaurants</span><span class="amount over">+$56.160</span></div>
+        <div class="row"><span class="name">Farmacia</span><span class="amount over">+$7.720</span></div>
+        <div class="row"><span class="name">(Colegio-Extras) Kiosco</span><span class="amount over-much">+$12.400</span></div>
+        <div class="row"><span class="name">Ropa</span><span class="amount over-much">+$119.040</span></div>
+        <div class="note">Exceso = real − estimado.</div>
+      </div>
     </div>
     <div class="stat stat--wide">
       <div class="meter is-warn"><i style="width: 79%"></i><span class="tick" style="left: 73%" title="Esperado a hoy: 73%"></span></div>
@@ -108,9 +133,6 @@
       <button type="button">Solo estimado</button>
       <button type="button">Solo real</button>
     </div>
-    <span class="divider"></span>
-    <label class="input sm mono right pct-input" title="Porcentaje a aplicar sobre el estimado de septiembre"><input type="text" value="12,5"><span class="suffix">%</span></label>
-    <button class="btn sm" type="button"><i data-icon="percent" class="sm"></i> Aplicar a 3 seleccionadas</button>
     <span class="spacer"></span>
     <span class="legend-pills">
       <span class="pill outline success"><span class="dot"></span>Dentro</span>
