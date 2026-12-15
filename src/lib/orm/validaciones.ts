@@ -1,43 +1,43 @@
-import { SafeParseReturnType, z } from 'zod';
+import { z, type ZodSafeParseResult } from 'zod';
 import { MovimientoUI, AgendaTomiDia, AgendaTomiNota, EventoSuenio, VencimientoUI } from '../definitions';
 
 const FormMovimientoSchema = z.object({
   id: z.string(),
   comentarios: z.string().nullable().optional(),
   fecha: z.date({
-    invalid_type_error: 'Por favor elegir una fecha',
+    message: 'Por favor elegir una fecha',
   }),
   subcategoriaId: z.string(),
   detalleSubcategoriaId: z.string().nullable().optional(),
   tipoDeGasto: z.enum(['Credito', 'Debito', 'Efectivo'], {
-    invalid_type_error: 'Por favor elegir un tipo de gasto',
+    message: 'Por favor elegir un tipo de gasto',
   }),
   monto: z.coerce.number().gt(0, { message: 'Por favor ingresar un monto mayor a $0.' }),
 });
 type FormMovimiento = z.infer<typeof FormMovimientoSchema>;
-type SafeParseTypeEditMovimiento = SafeParseReturnType<FormMovimiento, FormMovimiento>;
+type SafeParseTypeEditMovimiento = ZodSafeParseResult<FormMovimiento>;
 
 const CrearMovimientoSchema = FormMovimientoSchema.omit({ id: true });
 
 type CrearMovimiento = z.infer<typeof CrearMovimientoSchema>;
-type SafeParseCrearMovimiento = SafeParseReturnType<CrearMovimiento, CrearMovimiento>;
+type SafeParseCrearMovimiento = ZodSafeParseResult<CrearMovimiento>;
 
 const GastoEstimadoSchema = z.object({
   id: z.string(),
   subcategoria: z.string(),
   fecha: z.date({
-    invalid_type_error: 'Por favor elegir una fecha',
+    message: 'Por favor elegir una fecha',
   }),
   monto: z.coerce.number().gte(0, { message: 'Por favor ingresar un monto mayor o igual a $0.' }),
   comentarios: z.string().optional(),
 });
 type GastoEstimado = z.infer<typeof GastoEstimadoSchema>;
-type SafeParseTypeEditarGastoEstimado = SafeParseReturnType<GastoEstimado, GastoEstimado>;
+type SafeParseTypeEditarGastoEstimado = ZodSafeParseResult<GastoEstimado>;
 
 const CrearGastoEstimadoSchema = GastoEstimadoSchema.omit({ id: true });
 
 type CrearGastoEstimado = z.infer<typeof CrearGastoEstimadoSchema>;
-type SafeParseCrearGastoEstimado = SafeParseReturnType<CrearGastoEstimado, CrearGastoEstimado>;
+type SafeParseCrearGastoEstimado = ZodSafeParseResult<CrearGastoEstimado>;
 
 const VencimientoSchema = z.object({
   id: z.string(),
@@ -49,7 +49,7 @@ const VencimientoSchema = z.object({
       message: 'Por favor elegir una subcategoría',
     }),
   fecha: z.date({
-    invalid_type_error: 'Por favor elegir una fecha',
+    message: 'Por favor elegir una fecha',
   }),
   monto: z.coerce.number().gte(0, { message: 'Por favor ingresar un monto mayor o igual a $0.' }),
   comentarios: z.string().optional(),
@@ -63,12 +63,12 @@ const VencimientoSchema = z.object({
 });
 
 type Vencimiento = z.infer<typeof VencimientoSchema>;
-type SafeParseTypeEditVencimiento = SafeParseReturnType<Vencimiento, Vencimiento>;
+type SafeParseTypeEditVencimiento = ZodSafeParseResult<Vencimiento>;
 
 const CrearVencimientoSchema = VencimientoSchema.omit({ id: true });
 
 type CrearVencimiento = z.infer<typeof CrearVencimientoSchema>;
-type SafeParseCrearVencimiento = SafeParseReturnType<CrearVencimiento, CrearVencimiento>;
+type SafeParseCrearVencimiento = ZodSafeParseResult<CrearVencimiento>;
 
 const TipoEventoSuenioSchema = z.enum(['Despierto', 'Dormido']);
 
@@ -110,18 +110,18 @@ const CrearAgendaTomiDiaSchema = AgendaTomiDiaSchema.omit({ id: true }).extend({
 
 type CrearAgendaTomiDia = z.infer<typeof CrearAgendaTomiDiaSchema>;
 type EditarAgendaTomiDia = z.infer<typeof AgendaTomiDiaSchema>;
-type SafeParseCrearAgendaTomiDia = SafeParseReturnType<CrearAgendaTomiDia, CrearAgendaTomiDia>;
-type SafeParseEditarAgendaTomiDia = SafeParseReturnType<EditarAgendaTomiDia, EditarAgendaTomiDia>;
+type SafeParseCrearAgendaTomiDia = ZodSafeParseResult<CrearAgendaTomiDia>;
+type SafeParseEditarAgendaTomiDia = ZodSafeParseResult<EditarAgendaTomiDia>;
 
 type CrearEventoSuenio = z.infer<typeof CrearEventoSuenioSchema>;
 type EditarEventoSuenio = z.infer<typeof EventoSuenioSchema>;
-type SafeParseTypeCrearEventoSuenio = SafeParseReturnType<CrearEventoSuenio, CrearEventoSuenio>;
-type SafeParseEditarEventoSuenio = SafeParseReturnType<EditarEventoSuenio, EditarEventoSuenio>;
+type SafeParseTypeCrearEventoSuenio = ZodSafeParseResult<CrearEventoSuenio>;
+type SafeParseEditarEventoSuenio = ZodSafeParseResult<EditarEventoSuenio>;
 
 const processErrors = (error: z.ZodError) => {
   const errores = error.flatten().fieldErrors;
   return Object.entries(errores)
-    .map(([campo, mensajes]) => `${campo}: ${mensajes?.join(', ')}`)
+    .map(([campo, mensajes]) => `${campo}: ${(Array.isArray(mensajes) ? mensajes : []).join(', ')}`)
     .join('; ');
 };
 
@@ -226,7 +226,7 @@ const dateRangeSchema = z.object({
 });
 
 type DateRange = z.infer<typeof dateRangeSchema>;
-type SafeParseDateRange = SafeParseReturnType<DateRange, DateRange>;
+type SafeParseDateRange = ZodSafeParseResult<DateRange>;
 
 export const validarRangoFechas = (query: { desde: string; hasta: string }): [SafeParseDateRange, string] => {
   const result = dateRangeSchema.safeParse(query);
