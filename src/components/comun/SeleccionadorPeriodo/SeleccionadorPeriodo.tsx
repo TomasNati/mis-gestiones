@@ -1,5 +1,5 @@
 import { months, years } from '@/lib/definitions';
-import { Box, FormControl, Select, MenuItem, Button, SelectChangeEvent } from '@mui/material';
+import { Box, FormControl, Select, MenuItem, SelectChangeEvent } from '@mui/material';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import { useState } from 'react';
@@ -209,53 +209,86 @@ const SeleccionadorPeriodo = ({
     );
   }
 
-  // Multi-select mode (used by other pages) — keep original style
+  // Multi-select mode (presupuesto) — styled as month strip
   const mesesElegidosFlat = mesesConAniosElegidos.flatMap(({ meses }) => meses);
+  const now = new Date();
+  const mesActualNombre = months[now.getMonth()];
+  const anioActual = now.getFullYear();
 
   return (
     <Box sx={styles.multiContainer}>
-      <FormControl sx={styles.yearFormControl}>
-        <Select sx={styles.yearSelect} value={obtenerAnioDelMesActual()} onChange={onAnioElegido}>
+      <FormControl size="small" sx={styles.yearFormControl}>
+        <Select
+          value={obtenerAnioDelMesActual()}
+          onChange={onAnioElegido}
+          variant="outlined"
+          sx={styles.yearSelect}
+          aria-label="Año"
+        >
           {aniosElegibles.map((year) => (
-            <MenuItem key={year} value={year}>
+            <MenuItem key={year} value={year} sx={styles.exclusiveYearMenuItem}>
               {year}
             </MenuItem>
           ))}
         </Select>
       </FormControl>
-      <Box sx={styles.multiButtonRow}>
-        <Button
-          variant="contained"
-          startIcon={<ChevronLeftIcon />}
-          onClick={onMoverMesesIzquierda}
-          disabled={moverIzquierdaDisabled}
-        />
-        <Box sx={styles.multiMonthsBox}>
-          {mesesVisibles.map((mesItem) => {
-            const isActive = mesesElegidosFlat.includes(mesItem);
-            return (
-              <Button
-                key={mesItem}
-                variant={isActive ? 'contained' : 'text'}
-                onClick={() => {
-                  const nuevosMeses = isActive
-                    ? mesesElegidosFlat.filter((mes) => mes !== mesItem)
-                    : [...mesesElegidosFlat, mesItem];
-                  onMesesElegidos(nuevosMeses);
-                }}
-                sx={styles.multiMonthButton}
-              >
-                {mesItem}
-              </Button>
-            );
-          })}
-        </Box>
-        <Button
-          variant="contained"
-          startIcon={<ChevronRightIcon />}
-          onClick={onMoverMesesDerecha}
-          disabled={moverADerechaDisabled}
-        />
+      <Box
+        component="button"
+        type="button"
+        onClick={onMoverMesesIzquierda}
+        disabled={moverIzquierdaDisabled}
+        title="Año anterior"
+        sx={{
+          ...styles.exclusiveNavButton,
+          color: moverIzquierdaDisabled ? 'var(--text-tertiary)' : 'var(--text-secondary)',
+          cursor: moverIzquierdaDisabled ? 'default' : 'pointer',
+          opacity: moverIzquierdaDisabled ? 0.35 : 1,
+        }}
+      >
+        <ChevronLeftIcon sx={styles.chevronIcon} />
+      </Box>
+      {mesesVisibles.map((mesItem) => {
+        const isActive = mesesElegidosFlat.includes(mesItem);
+        const anioDelMes = mesesAMostrar.find(({ meses: mm }) => mm.includes(mesItem))?.anio;
+        const isCurrent = mesItem === mesActualNombre && anioDelMes === anioActual;
+        return (
+          <Box
+            key={`${anioDelMes}-${mesItem}`}
+            component="button"
+            type="button"
+            onClick={() => {
+              const nuevosMeses = isActive
+                ? mesesElegidosFlat.filter((m) => m !== mesItem)
+                : [...mesesElegidosFlat, mesItem];
+              onMesesElegidos(nuevosMeses);
+            }}
+            sx={{
+              ...styles.multiTab,
+              color: isActive ? 'var(--text-primary)' : 'var(--text-tertiary)',
+              borderBottomColor: isActive ? 'var(--accent)' : 'transparent',
+              fontWeight: isActive ? 500 : 400,
+              '&:hover': { color: 'var(--text-primary)' },
+            }}
+          >
+            {etiquetaDeMes(mesItem)}
+            {isCurrent ? <Box component="span" sx={styles.currentDot} /> : null}
+          </Box>
+        );
+      })}
+      <Box
+        component="button"
+        type="button"
+        onClick={onMoverMesesDerecha}
+        disabled={moverADerechaDisabled}
+        title="Año siguiente"
+        sx={{
+          ...styles.exclusiveNavButton,
+          color: moverADerechaDisabled ? 'var(--text-tertiary)' : 'var(--text-secondary)',
+          cursor: moverADerechaDisabled ? 'default' : 'pointer',
+          opacity: moverADerechaDisabled ? 0.35 : 1,
+        }}
+      >
+        <ChevronRightIcon sx={styles.chevronIcon} />
       </Box>
     </Box>
   );

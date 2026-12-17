@@ -10,9 +10,8 @@ interface SeleccionadorPeriodoStyles {
   multiContainer: SxProps;
   yearFormControl: SxProps;
   yearSelect: SxProps;
-  multiButtonRow: SxProps;
-  multiMonthsBox: SxProps;
-  multiMonthButton: SxProps;
+  multiTab: SxProps;
+  currentDot: SxProps;
 }
 
 export const styles: SeleccionadorPeriodoStyles = {
@@ -30,7 +29,7 @@ export const styles: SeleccionadorPeriodoStyles = {
     border: 'none',
     display: 'flex',
     alignItems: 'center',
-    p: '10px 0',
+    p: '10px 4px',
     transition: 'color .15s ease',
     '&:hover': { color: 'var(--text-primary)' },
   },
@@ -64,42 +63,49 @@ export const styles: SeleccionadorPeriodoStyles = {
   },
   multiContainer: {
     display: 'flex',
-    flexDirection: 'row',
-    marginTop: '10px',
+    alignItems: 'center',
+    gap: 0,
+    overflowX: 'auto',
+    px: 'var(--gutter)',
+    borderBottom: '1px solid var(--border-soft)',
+    minHeight: 44,
+    '&::-webkit-scrollbar': { height: 0 },
   },
   yearFormControl: {
-    width: '100px',
-    marginRight: '10px',
-    marginBottom: '5px',
+    width: 84,
+    mr: '6px',
+    flexShrink: 0,
   },
   yearSelect: {
-    height: '100%',
-    '& .MuiSelect-select': {
-      padding: '2px 0 2px 4px',
-    },
+    fontSize: '13px',
+    fontFamily: "'IBM Plex Sans', sans-serif",
+    color: 'var(--text-secondary)',
+    '& .MuiOutlinedInput-notchedOutline': { border: 'none' },
+    '&:hover .MuiOutlinedInput-notchedOutline': { border: 'none' },
+    '&.Mui-focused .MuiOutlinedInput-notchedOutline': { border: 'none' },
+    '& .MuiSelect-select': { py: '6px', pr: '22px !important', pl: '4px' },
+    '& .MuiSvgIcon-root': { color: 'var(--text-tertiary)', fontSize: '16px' },
   },
-  multiButtonRow: {
-    display: 'flex',
-    gap: '10px',
-    '& .MuiButtonBase-root': {
-      paddingTop: '0px',
-      paddingBottom: '0px',
-      minWidth: 'unset',
-      height: '42.5px',
-      '& .MuiButton-iconSizeMedium': {
-        margin: '0px',
-      },
-    },
-  },
-  multiMonthsBox: {
-    display: 'flex',
-    gap: '4px',
-    pb: '5px',
+  multiTab: {
+    background: 'none',
+    border: 'none',
+    borderBottom: '2px solid transparent',
+    cursor: 'pointer',
+    padding: '10px 6px 8px',
+    mx: '3px',
+    fontSize: '13px',
+    fontFamily: "'IBM Plex Sans', sans-serif",
+    whiteSpace: 'nowrap',
+    display: 'inline-flex',
     alignItems: 'center',
+    gap: '6px',
+    transition: 'color .15s ease, border-color .15s ease',
   },
-  multiMonthButton: {
-    minWidth: 'unset',
-    padding: '6px 12px',
-    textTransform: 'none',
+  currentDot: {
+    width: 5,
+    height: 5,
+    borderRadius: '50%',
+    backgroundColor: 'var(--accent)',
+    flexShrink: 0,
   },
 };
