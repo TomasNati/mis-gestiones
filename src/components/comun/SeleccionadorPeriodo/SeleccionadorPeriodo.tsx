@@ -78,12 +78,14 @@ const SeleccionadorPeriodo = ({
   };
 
   const onMesesElegidos = (nuevosMeses: string[]) => {
+    const ordenMeses = mesesAMostrar.flatMap(({ meses }) => meses);
+    const nuevosMesesOrdenados = [...nuevosMeses].sort((a, b) => ordenMeses.indexOf(a) - ordenMeses.indexOf(b));
     const nuevosMesesElegidos: AnioConMeses[] = [];
 
     mesesAMostrar.forEach(({ anio, meses }) => {
       const anioConMesesElegido = {
         anio,
-        meses: meses.filter((mes) => nuevosMeses.includes(mes)),
+        meses: meses.filter((mes) => nuevosMesesOrdenados.includes(mes)),
       };
       if (anioConMesesElegido.meses.length > 0) {
         nuevosMesesElegidos.push(anioConMesesElegido);
@@ -91,7 +93,7 @@ const SeleccionadorPeriodo = ({
     });
     setMesesConAniosElegidos(nuevosMesesElegidos);
     updateAniosElegibles(nuevosMesesElegidos.map(({ anio }) => anio));
-    onAnioConMesesElegidos && onAnioConMesesElegidos(nuevosMeses, mesesAMostrar);
+    onAnioConMesesElegidos && onAnioConMesesElegidos(nuevosMesesOrdenados, mesesAMostrar);
   };
 
   const obtenerAnioDelMesActual = () => {

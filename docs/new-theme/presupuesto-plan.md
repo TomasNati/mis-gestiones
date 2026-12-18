@@ -7,7 +7,8 @@ Referencia de grilla en app: `src/components/Movimientos/MovimientosDelMesGrilla
 Llevar `finanzas/presupuestoDelMes` al estilo del mockup, manteniendo la lógica actual de carga/edición/persistencia, y migrando la grilla de MUI DataGrid a **Material React Table (MRT)** (ya usado en el proyecto, `material-react-table@^3`).
 
 ## 1) Estructura de página (`src/app/finanzas/presupuestoDelMes/page.tsx`) — **hecho (parcial/iterado)**
-- Layout alineado al mockup: topbar breadcrumb + acciones (Descartar/Exportar/Guardar con badge), strip de meses con selector, bloque de resumen por mes, toolbar (filtros/popover, búsqueda, suma parcial), tabla MRT, footer con conteo/suma y estado vacío + CTA.
+- Layout alineado al mockup: topbar breadcrumb + acciones (Descartar/Exportar/Guardar con badge), strip de meses con selector, bloque de resumen por mes, toolbar (filtros/popover, búsqueda, suma parcial), tabla MRT, footer con conteo/suma.
+- Estado vacío/CTA cuando no hay meses seleccionados: removido a pedido (sin meses seleccionados no se muestra panel). Los datos se cargan al elegir meses (no se precargan los 12 al montar).
 - Estado elevado en página (pendientes, meses, datos, selección, filtros, acciones de grilla). Grilla controlada vía callbacks (`onDirtyChange`, `onRegisterActions`, `onRowsChange`, `onSelectionChange`).
 - Toast de éxito al guardar implementado; notificaciones de error vía `Notificacion`.
 - Nota: quedan detalles de ajuste fino (estilos/orden exacto vs mockup, validaciones de UX) para pulido posterior.
@@ -19,6 +20,7 @@ Llevar `finanzas/presupuestoDelMes` al estilo del mockup, manteniendo la lógica
   - Tabs de meses consecutivos con estados `is-active` / `is-current`.
   - Extremo derecho: switch `Incluir inactivos` (o prop para renderizarlo dentro de la tira) + hint “Elegí meses consecutivos”.
 - Conservar el contrato actual (`onAnioConMesesElegidos(mesesElegidos, aniosYMesesAMostrar)`) para no romper consumidores; agregar sólo lo necesario (ej. indicador de mes actual) de forma compatible.
+- **Ajuste aplicado**: en modo multi, la selección emitida se reordena según el orden visible del selector (`mesesAMostrar`) para que meses/columnas respeten siempre la posición del período (no el orden de click).
 
 ## 3) Estadísticas por mes seleccionado (nuevo bloque)
 - **Dropdown “Resumen de”** (alineado al margen izquierdo de la stats bar, `var(--gutter)`; sin leyenda a la derecha), poblado con los meses seleccionados en formato `Mes AAAA` (valor estable `anio-mes`).
@@ -49,6 +51,7 @@ Reemplazar `GastosEstimadosDelMesGrilla` (DataGrid) por una implementación MRT 
 - `Categoría / Subcategoría` (indentado para subcategorías; badge con cantidad en categoría; badge `Inactiva` cuando corresponda).
 - Una columna por mes elegido (`Mayo`, …) + columna `Promedio`.
 - Marcar columna del mes actual (`is-current`) y la del mes de stats solo si se decide (mínimo: mes actual como en mockup).
+- **Ajustes aplicados**: el orden de columnas de meses se deriva del orden del selector (`aniosYMesesAMostrar`) y se fuerza con `state.columnOrder` en MRT (MRT no respeta por sí solo el orden del array al aparecer columnas). `Promedio` promedia sobre los 12 meses recuperados/visibles en el selector (`allMonths`), no solo sobre los meses elegidos.
 
 ### Filas / agrupación
 - Fila **categoría** (agrupadora): totales estimado/real por mes; colapsable (estado local `colapsado` como hoy, o `expanded` de MRT con `getSubRows`); estilo `row-category`/`mrt-group-row`.
@@ -73,10 +76,10 @@ Reemplazar `GastosEstimadosDelMesGrilla` (DataGrid) por una implementación MRT 
 - Evitar dependencia nueva; no agregar DataGrid-specific styling nuevo (se migra a MRT).
 
 ## 2–6) Estado
-- **2) Periodo**: se mantiene `SeleccionadorPeriodo`; se agregó toggle “Incluir inactivos” en el layout de página (y recarga de datos). OK.
+- **2) Periodo**: se mantiene `SeleccionadorPeriodo`; se agregó toggle “Incluir inactivos” en el layout de página (y recarga de datos). OK. Selección multi reordenada por posición del selector.
 - **3) Stats por mes**: dropdown “Resumen de”, cards y tooltip “Sobre presupuesto” implementados con cálculos en página. OK (con algunos casts/ajustes TS necesarios).
 - **4) Toolbar/filtros**: popover filtros (vista + estados) + búsqueda + badge + suma parcial. OK.
-- **5) Grilla MRT**: `src/components/presupuesto/GastosEstimadosDelMesGrillaMRT.tsx` creada; columnas por meses elegidos + promedio; edición inline de estimado (dblclick) marca dirty; persistencia vía `persistirGastoEstimado`; selección conectada al page. OK (base funcional).
+- **5) Grilla MRT**: `src/components/presupuesto/GastosEstimadosDelMesGrillaMRT.tsx` creada; columnas por meses elegidos + promedio; edición inline de estimado (dblclick) marca dirty; persistencia vía `persistirGastoEstimado`; selección conectada al page. OK (base funcional). Orden de columnas fijado con `columnOrder`; `Promedio` sobre los 12 meses del rango cargado.
 - **6) Estilos**: usa tokens/variables existentes y estilos inline/sx; pendiente pulido fino vs mockup.
 
 ## 7) Verificación
@@ -89,4 +92,5 @@ Reemplazar `GastosEstimadosDelMesGrilla` (DataGrid) por una implementación MRT 
 
 ## Estado actual (resumen)
 - Página `finanzas/presupuestoDelMes` migrada al nuevo layout; grilla migrada a MRT en `components/presupuesto/GastosEstimadosDelMesGrillaMRT.tsx`.
+- Aclaración de datos: el fetch se hace por rango de 12 meses (los del selector) al elegir meses; la grilla siempre trabaja sobre esos 12 (columnas visibles = meses elegidos; `Promedio` = promedio de los 12 meses cargados).
 - Pendiente: limpieza final de tipos TS en `page.tsx`, verificación completa (`lint/build`) y pulido visual vs `docs/mockups/finanzas-presupuesto.html`. 

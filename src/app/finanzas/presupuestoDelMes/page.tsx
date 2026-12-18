@@ -23,7 +23,6 @@ import FilterAltOutlinedIcon from '@mui/icons-material/FilterAltOutlined';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import TrendingDownIcon from '@mui/icons-material/TrendingDown';
-import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import CloseIcon from '@mui/icons-material/Close';
 
@@ -441,18 +440,7 @@ const PresupuestoDelMes = () => {
             <span>Suma total <Box component="span" sx={{ fontFamily: 'var(--font-mono)', color: 'var(--text-primary)' }}>{formatCurrency(totalSuma)}</Box></span>
           </Box>
         </>
-      ) : (
-        <Box sx={{ px: 'var(--gutter)', py: 5 }}>
-          <Box sx={{ maxWidth: 520, mx: 'auto', textAlign: 'center', py: 6, border: '1px solid var(--border-soft)', borderRadius: '8px', bgcolor: 'var(--bg-panel)' }}>
-            <CalendarMonthIcon sx={{ fontSize: 28, color: 'var(--text-tertiary)' }} />
-            <Typography sx={{ mt: 1.5, fontSize: 16, fontWeight: 600, color: 'var(--text-primary)' }}>Elegí uno o más meses</Typography>
-            <Typography sx={{ mt: 0.75, fontSize: 13, color: 'var(--text-secondary)' }}>Seleccioná meses consecutivos en la barra de arriba para ver y editar el presupuesto.</Typography>
-            <Box component="button" type="button" onClick={() => handlePeriodoChanged([months[today.getMonth()]], [{ anio: today.getFullYear(), meses: [months[today.getMonth()]] }])} sx={{ mt: 2, display: 'inline-flex', alignItems: 'center', gap: 0.75, height: 30, px: 1.25, borderRadius: '6px', border: '1px solid var(--border-soft)', bgcolor: 'transparent', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: 12.5 }}>
-              <CalendarMonthIcon sx={{ fontSize: 15 }} /> Ir al mes actual
-            </Box>
-          </Box>
-        </Box>
-      )}
+      ) : null}
 
       {toast.open ? (
         <Box role="status" sx={{ position: 'fixed', right: 20, bottom: 20, zIndex: 1300, display: 'flex', alignItems: 'center', gap: 1, px: 1.5, py: 1.25, bgcolor: 'var(--bg-overlay)', border: '1px solid var(--border-soft)', borderLeft: '3px solid var(--success)', borderRadius: '8px', boxShadow: 'var(--shadow-overlay)', minWidth: 280 }}>

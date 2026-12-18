@@ -143,16 +143,19 @@ export const GastosEstimadosDelMesGrillaMRT = ({
     onDirtyChange(Object.keys(dirtyRef.current).length);
   }, [onDirtyChange]);
 
-  const markDirty = useCallback((before: GastoEstimadoAnualUI, after: GastoEstimadoAnualUI) => {
-    const existing = dirtyRef.current[after.id];
-    if (!existing) dirtyRef.current[after.id] = { before, after };
-    else dirtyRef.current[after.id] = { before: existing.before, after };
-    // if equal to before, remove
-    if (JSON.stringify(dirtyRef.current[after.id].before) === JSON.stringify(after)) {
-      delete dirtyRef.current[after.id];
-    }
-    updateDirtyCount();
-  }, [updateDirtyCount]);
+  const markDirty = useCallback(
+    (before: GastoEstimadoAnualUI, after: GastoEstimadoAnualUI) => {
+      const existing = dirtyRef.current[after.id];
+      if (!existing) dirtyRef.current[after.id] = { before, after };
+      else dirtyRef.current[after.id] = { before: existing.before, after };
+      // if equal to before, remove
+      if (JSON.stringify(dirtyRef.current[after.id].before) === JSON.stringify(after)) {
+        delete dirtyRef.current[after.id];
+      }
+      updateDirtyCount();
+    },
+    [updateDirtyCount],
+  );
 
   const recomputeCategoryTotals = useCallback((allRows: GastoEstimadoAnualUI[], categoriaId: string, mes: string) => {
     const children = allRows.filter((r) => r.categoriaId === categoriaId && !isCategory(r));
@@ -161,31 +164,34 @@ export const GastosEstimadosDelMesGrillaMRT = ({
     return { totalEstimado, totalReal };
   }, []);
 
-  const handleEstimateChange = useCallback((rowId: string, mes: string, value: number) => {
-    setRows((prev) => {
-      const idx = prev.findIndex((r) => r.id === rowId);
-      if (idx < 0) return prev;
-      const before = prev[idx];
-      const item = (before[mes] as GastoEstimadoItemDelMes) || { estimado: 0, real: 0 };
-      const after: GastoEstimadoAnualUI = {
-        ...before,
-        [mes]: { ...item, estimado: value, modificado: true },
-      };
-      const next = prev.map((r) => (r.id === rowId ? after : r));
-      // update category total
-      if (before.categoriaId) {
-        const catIdx = next.findIndex((r) => r.id === before.categoriaId);
-        if (catIdx >= 0) {
-          const cat = next[catIdx];
-          const { totalEstimado, totalReal } = recomputeCategoryTotals(next, before.categoriaId, mes);
-          const catItem = (cat[mes] as GastoEstimadoItemDelMes) || { estimado: 0, real: 0 };
-          next[catIdx] = { ...cat, [mes]: { ...catItem, estimado: totalEstimado, real: totalReal } };
+  const handleEstimateChange = useCallback(
+    (rowId: string, mes: string, value: number) => {
+      setRows((prev) => {
+        const idx = prev.findIndex((r) => r.id === rowId);
+        if (idx < 0) return prev;
+        const before = prev[idx];
+        const item = (before[mes] as GastoEstimadoItemDelMes) || { estimado: 0, real: 0 };
+        const after: GastoEstimadoAnualUI = {
+          ...before,
+          [mes]: { ...item, estimado: value, modificado: true },
+        };
+        const next = prev.map((r) => (r.id === rowId ? after : r));
+        // update category total
+        if (before.categoriaId) {
+          const catIdx = next.findIndex((r) => r.id === before.categoriaId);
+          if (catIdx >= 0) {
+            const cat = next[catIdx];
+            const { totalEstimado, totalReal } = recomputeCategoryTotals(next, before.categoriaId, mes);
+            const catItem = (cat[mes] as GastoEstimadoItemDelMes) || { estimado: 0, real: 0 };
+            next[catIdx] = { ...cat, [mes]: { ...catItem, estimado: totalEstimado, real: totalReal } };
+          }
         }
-      }
-      markDirty(before, after);
-      return next;
-    });
-  }, [markDirty, recomputeCategoryTotals]);
+        markDirty(before, after);
+        return next;
+      });
+    },
+    [markDirty, recomputeCategoryTotals],
+  );
 
   const discard = useCallback(() => {
     setRows(gastosRef.current);
@@ -241,7 +247,9 @@ export const GastosEstimadosDelMesGrillaMRT = ({
         if (!catMatches && !matchesText(ch, q)) return false;
         if (filters.estados.length > 0) {
           // keep child if any selected visible month matches selected estado? use mesActualNombre? better any of mesesElegidos
-          const refMes = mesesElegidos.includes(mesActualNombre) ? mesActualNombre : mesesElegidos[mesesElegidos.length - 1];
+          const refMes = mesesElegidos.includes(mesActualNombre)
+            ? mesActualNombre
+            : mesesElegidos[mesesElegidos.length - 1];
           const st = refMes ? getStatusForMonth(ch, refMes) : null;
           if (!st || !filters.estados.includes(st)) return false;
         }
@@ -253,20 +261,26 @@ export const GastosEstimadosDelMesGrillaMRT = ({
       if (filters.estados.length > 0 && !anyChildMatch) continue;
       result.push(cat);
       if (!collapsed[cat.id]) {
-        const kids = (q || filters.estados.length > 0) ? (catMatches && filters.estados.length === 0 ? children.filter((c) => matchesText(c, q) || catMatches) : matchingChildren) : children;
+        const kids =
+          q || filters.estados.length > 0
+            ? catMatches && filters.estados.length === 0
+              ? children.filter((c) => matchesText(c, q) || catMatches)
+              : matchingChildren
+            : children;
         // but when cat matches text and no estado filter, show all its children
-        const finalKids = (q && catMatches && filters.estados.length === 0) ? children : kids;
+        const finalKids = q && catMatches && filters.estados.length === 0 ? children : kids;
         result.push(...finalKids);
       }
     }
     return result;
   }, [rows, collapsed, filters, mesesElegidos, mesActualNombre]);
 
+  const allMonths = useMemo(() => aniosYMesesAMostrar.flatMap(({ meses }) => meses), [aniosYMesesAMostrar]);
+
   const visibleMonthCols = useMemo(() => {
-    const order = aniosYMesesAMostrar.flatMap(({ meses }) => meses);
     const selected = new Set(mesesElegidos);
-    return order.filter((m) => selected.has(m));
-  }, [aniosYMesesAMostrar, mesesElegidos]);
+    return allMonths.filter((m) => selected.has(m));
+  }, [allMonths, mesesElegidos]);
 
   const columns = useMemo<MRT_ColumnDef<GastoEstimadoAnualUI>[]>(() => {
     const base: MRT_ColumnDef<GastoEstimadoAnualUI>[] = [
@@ -285,7 +299,10 @@ export const GastosEstimadosDelMesGrillaMRT = ({
                 <Box
                   component="button"
                   type="button"
-                  onClick={(e) => { e.stopPropagation(); setCollapsed((p) => ({ ...p, [r.id]: !p[r.id] })); }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setCollapsed((p) => ({ ...p, [r.id]: !p[r.id] }));
+                  }}
                   sx={styles.collapseButton}
                   aria-label={collapsed[r.id] ? 'Expandir' : 'Colapsar'}
                 >
@@ -353,7 +370,12 @@ export const GastosEstimadosDelMesGrillaMRT = ({
           <Box
             onDoubleClick={() => {
               const el = document.getElementById(`edit-${r.id}-${mes}`) as HTMLInputElement | null;
-              if (el) { el.value = String(estimado || ''); el.style.display = 'block'; el.focus(); el.select(); }
+              if (el) {
+                el.value = String(estimado || '');
+                el.style.display = 'block';
+                el.focus();
+                el.select();
+              }
             }}
             sx={styles.editableCell}
             title={st ? percentLabel(estimado, real) : undefined}
@@ -368,8 +390,18 @@ export const GastosEstimadosDelMesGrillaMRT = ({
               type="number"
               defaultValue={estimado || ''}
               style={styles.estimateInput}
-              onBlur={(e) => { e.currentTarget.style.display = 'none'; const v = parseFloat(e.currentTarget.value || '0'); if (v !== estimado) handleEstimateChange(r.id, mes, isNaN(v) ? 0 : v); }}
-              onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') { (e.target as HTMLInputElement).value = String(estimado || ''); (e.target as HTMLInputElement).blur(); } }}
+              onBlur={(e) => {
+                e.currentTarget.style.display = 'none';
+                const v = parseFloat(e.currentTarget.value || '0');
+                if (v !== estimado) handleEstimateChange(r.id, mes, isNaN(v) ? 0 : v);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+                if (e.key === 'Escape') {
+                  (e.target as HTMLInputElement).value = String(estimado || '');
+                  (e.target as HTMLInputElement).blur();
+                }
+              }}
             />
             {showReal ? (
               real > 0 || (!inactiveNoData && filters.vista === 'real') ? (
@@ -377,7 +409,9 @@ export const GastosEstimadosDelMesGrillaMRT = ({
                   {st ? <Box component="span" sx={styles.statusDot} /> : null}
                   <span>{transformNumberToCurrenty(real)}</span>
                 </Box>
-              ) : (!showEstimado ? <Box sx={styles.realEmpty}>—</Box> : null)
+              ) : !showEstimado ? (
+                <Box sx={styles.realEmpty}>—</Box>
+              ) : null
             ) : null}
           </Box>
         );
@@ -397,15 +431,15 @@ export const GastosEstimadosDelMesGrillaMRT = ({
     const promedioCol: MRT_ColumnDef<GastoEstimadoAnualUI> = {
       id: 'promedio',
       header: 'Promedio',
-      accessorFn: (row) => calcPromedio(row, visibleMonthCols, 'estimado'),
+      accessorFn: (row) => calcPromedio(row, allMonths, 'estimado'),
       size: columnWidths.promedio,
       grow: false,
       muiTableHeadCellProps: { align: 'right' },
       muiTableBodyCellProps: { align: 'right', sx: { ...MRT_NUMERIC_CELL_SX, ...styles.promedioBodyCell } },
       Cell: ({ row }) => {
         const r = row.original;
-        const est = calcPromedio(r, visibleMonthCols, 'estimado');
-        const real = calcPromedio(r, visibleMonthCols, 'real');
+        const est = calcPromedio(r, allMonths, 'estimado');
+        const real = calcPromedio(r, allMonths, 'real');
         return (
           <Box sx={styles.footerBox}>
             {filters.vista !== 'real' ? <Box>{formatMoney(est)}</Box> : null}
@@ -415,8 +449,8 @@ export const GastosEstimadosDelMesGrillaMRT = ({
       },
       Footer: () => {
         const cats = rows.filter(isCategory);
-        const est = cats.reduce((acc, r) => acc + calcPromedio(r, visibleMonthCols, 'estimado'), 0);
-        const real = cats.reduce((acc, r) => acc + calcPromedio(r, visibleMonthCols, 'real'), 0);
+        const est = cats.reduce((acc, r) => acc + calcPromedio(r, allMonths, 'estimado'), 0);
+        const real = cats.reduce((acc, r) => acc + calcPromedio(r, allMonths, 'real'), 0);
         return (
           <Box sx={styles.footerBox}>
             {filters.vista !== 'real' ? <Box sx={styles.footerEstimado}>{formatMoney(est)}</Box> : null}
@@ -427,12 +461,14 @@ export const GastosEstimadosDelMesGrillaMRT = ({
     };
 
     return [...base, ...monthCols, promedioCol];
-  }, [visibleMonthCols, mesActualNombre, filters.vista, rows, collapsed, handleEstimateChange]);
+  }, [allMonths, visibleMonthCols, mesActualNombre, filters.vista, rows, collapsed, handleEstimateChange]);
+
+  const columnOrder = useMemo(() => ['mrt-row-select', ...columns.map((c) => c.id as string)], [columns]);
 
   const table = useMaterialReactTable({
     columns,
     data: filteredRows,
-    state: { rowSelection, isLoading: isLoading || isSaving, showProgressBars: isLoading || isSaving },
+    state: { columnOrder, rowSelection, isLoading: isLoading || isSaving, showProgressBars: isLoading || isSaving },
     onRowSelectionChange: setRowSelection,
     enableRowSelection: true,
     enableSelectAll: true,
