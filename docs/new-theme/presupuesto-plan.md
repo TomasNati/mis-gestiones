@@ -73,7 +73,7 @@ Reemplazar `GastosEstimadosDelMesGrilla` (DataGrid) por una implementación MRT 
 ## 6) Estilos
 - Reusar tokens existentes (`--bg-*`, `--text-*`, `--accent*`, `--danger/success/attention/done`, `--font-mono`, `--gutter`, radios) y helpers MRT.
 - Estilos específicos del presupuesto (scoped al componente/página o módulo CSS): month strip, stat cards/tooltip, meter, pills de estado, celda dos líneas, marcador `is-current`, celda dirty, popover filtros, toast.
-- Evitar dependencia nueva; no agregar DataGrid-specific styling nuevo (se migra a MRT).
+- Evitar dependencias nuevas en UI; no agregar DataGrid-specific styling nuevo (se migra a MRT). Única excepción posterior: Vitest/Vite para tests de helpers puros.
 
 ## 2–6) Estado
 - **2) Periodo**: se mantiene `SeleccionadorPeriodo`; se agregó toggle “Incluir inactivos” en el layout de página (y recarga de datos). OK. Selección multi reordenada por posición del selector.
@@ -83,14 +83,31 @@ Reemplazar `GastosEstimadosDelMesGrilla` (DataGrid) por una implementación MRT 
 - **6) Estilos**: usa tokens/variables existentes y estilos inline/sx; pendiente pulido fino vs mockup.
 
 ## 7) Verificación
-- `npm run build`: antes fallaba por tipos en `page.tsx` (acceso a `statsMonth.mes`/comparaciones); se aplicaron ajustes (casts + guards). **Revisar resultado final** tras últimos cambios (quedó un `TS2322` puntual durante iteración; conviene re-ejecutar `npm run build` / `npx tsc --noEmit`).
-- `npm run lint`: reporta warnings/errores preexistentes en otros archivos además de cambios; en archivos tocados del presupuesto se intentó reducir `set-state-in-effect` (page/grilla) usando `key`/memos. Revisar salida actual.
+- `npx tsc --noEmit`: OK tras los últimos cambios.
+- `npm test` (Vitest): 5 archivos / 20 tests OK (`statusOf`: marginal, umbrales, sin datos, levemente-pasado, pasado 5–15 %).
+- `npm run build`: antes fallaba por tipos en `page.tsx` (acceso a `statsMonth.mes`/comparaciones); se aplicaron ajustes (casts + guards). Queda re-ejecutar `npm run build` tras este último bloque de cambios.
+- `npm run lint`: reporta errores preexistentes de React hooks (incl. `react-hooks/refs` en la grilla y `set-state-in-effect` en otros componentes); no introducidos por los tests ni por `statusOf`.
+
+## 8) Ajustes posteriores al plan original
+- **Formato**: sin decimales y con redondeo (`transformNumberToCurrenty(..., 0)`) en `page.tsx` y en la grilla (estimado, real, promedios, totales, suma parcial/total y tooltips).
+- **Estado vs. presupuesto** (`src/lib/presupuesto/gastosEstimadosDelMes.ts`, re-exportado por la grilla):
+  - `marginal`: estimado **y** real `< $20.000` (gris, `var(--text-tertiary)`; si ambos son 0 => `null`).
+  - `levemente-pasado`: real > estimado pero incremento `< 5 %` (naranja, `var(--attention)`).
+  - `pasado`: incremento `>= 5 %` y `<= 15 %` (rojo, `var(--danger)`).
+  - `muy-pasado`: incremento `> 15 %` (`var(--done)`).
+  - `cerca`: real entre el 85 % y el 100 % del estimado; ahora celeste (`var(--accent)`).
+  - `dentro`: real `< 85 %` del estimado (`var(--success)`).
+- **Filtros**: orden de arriba abajo = `marginal, dentro, cerca del límite, levemente pasado, pasado, muy pasado`; popover con `zIndex: 1500` y cierre al hacer click fuera.
+- **Tests**: Vitest `^5.1.2` + Vite `^8` (instalados con `--legacy-peer-deps --ignore-scripts` por conflictos de dependencias del repo); script `npm test`. `statusOf` salió del componente a `src/lib/presupuesto/gastosEstimadosDelMes.ts` y sus tests viven en `src/lib/presupuesto/tests/`.
+- **Stats/tooltip**: “Sobre presupuesto” incluye marginal/levemente/pasado/muy-pasado y detalla el desvío con el color del estado.
 
 ## Fuera de alcance / notas
-- Sin cambios de ORM/endpoints; sin nuevas librerías (MRT ya estaba).
+- Sin cambios de ORM/endpoints. MRT ya estaba; se agregaron solo Vitest/Vite para tests de helpers puros.
 - Accesibilidad básica pendiente de revisión (popover/tooltip).
 
 ## Estado actual (resumen)
 - Página `finanzas/presupuestoDelMes` migrada al nuevo layout; grilla migrada a MRT en `components/presupuesto/GastosEstimadosDelMesGrillaMRT.tsx`.
 - Aclaración de datos: el fetch se hace por rango de 12 meses (los del selector) al elegir meses; la grilla siempre trabaja sobre esos 12 (columnas visibles = meses elegidos; `Promedio` = promedio de los 12 meses cargados).
-- Pendiente: limpieza final de tipos TS en `page.tsx`, verificación completa (`lint/build`) y pulido visual vs `docs/mockups/finanzas-presupuesto.html`. 
+- `statusOf` y `EstadoPresupuesto` viven en `src/lib/presupuesto/gastosEstimadosDelMes.ts` con tests unitarios (Vitest); la grilla re-exporta el tipo para compatibilidad.
+- Tipos TS: `npx tsc --noEmit` OK; tests: 20/20 OK.
+- Pendiente: `npm run build` final, revisión de errores de lint preexistentes y pulido visual vs `docs/mockups/finanzas-presupuesto.html`.

@@ -17,9 +17,10 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MRT_NUMERIC_CELL_SX, MRT_SURFACE_PAGE, mrtTableStyleProps } from '../ui/table/mrtTable';
 import { columnWidths, styles } from './GastosEstimadosDelMesGrillaMRT.styles';
+import { statusOf, type EstadoPresupuesto } from '@/lib/presupuesto/gastosEstimadosDelMes';
 
 export type VistaPresupuesto = 'ambos' | 'estimado' | 'real';
-export type EstadoPresupuesto = 'dentro' | 'cerca' | 'pasado' | 'muy-pasado';
+export type { EstadoPresupuesto } from '@/lib/presupuesto/gastosEstimadosDelMes';
 
 export interface PresupuestoFilters {
   vista: VistaPresupuesto;
@@ -41,18 +42,11 @@ interface Props {
   onSaveSuccess: (rows: GastoEstimadoAnualUI[], savedCount: number) => void;
 }
 
-const statusOf = (estimado: number, real: number): EstadoPresupuesto | null => {
-  if (!estimado) return null;
-  const ratio = real / estimado;
-  if (ratio > 1.15) return 'muy-pasado';
-  if (ratio > 1) return 'pasado';
-  if (ratio >= 0.85) return 'cerca';
-  return 'dentro';
-};
-
 const statusColor: Record<EstadoPresupuesto, string> = {
   dentro: 'var(--success)',
-  cerca: 'var(--attention)',
+  cerca: 'var(--accent)',
+  marginal: 'var(--text-tertiary)',
+  'levemente-pasado': 'var(--attention)',
   pasado: 'var(--danger)',
   'muy-pasado': 'var(--done)',
 };
@@ -60,6 +54,8 @@ const statusColor: Record<EstadoPresupuesto, string> = {
 const statusLabel = (s: EstadoPresupuesto) => {
   if (s === 'muy-pasado') return 'Muy pasado';
   if (s === 'pasado') return 'Pasado';
+  if (s === 'levemente-pasado') return 'Levemente pasado (< 5 %)';
+  if (s === 'marginal') return 'Marginal (< $20.000 est. y real)';
   if (s === 'cerca') return 'Cerca del límite';
   return 'Dentro';
 };
@@ -69,7 +65,7 @@ const percentLabel = (estimado: number, real: number) => {
   return `Real ${Math.round((real / estimado) * 100)} % del estimado`;
 };
 
-const formatMoney = (n: number) => (n ? transformNumberToCurrenty(n) : '—');
+const formatMoney = (n: number) => (n ? transformNumberToCurrenty(Math.round(n), 0) : '—');
 
 const isCategory = (row: GastoEstimadoAnualUI) => !!row.dbId?.startsWith('categoria');
 
@@ -407,7 +403,7 @@ export const GastosEstimadosDelMesGrillaMRT = ({
               real > 0 || (!inactiveNoData && filters.vista === 'real') ? (
                 <Box sx={styles.realValue(st ? statusColor[st] : 'var(--text-tertiary)')}>
                   {st ? <Box component="span" sx={styles.statusDot} /> : null}
-                  <span>{transformNumberToCurrenty(real)}</span>
+                  <span>{formatMoney(real)}</span>
                 </Box>
               ) : !showEstimado ? (
                 <Box sx={styles.realEmpty}>—</Box>
