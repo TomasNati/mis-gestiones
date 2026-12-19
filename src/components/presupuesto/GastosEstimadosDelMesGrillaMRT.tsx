@@ -232,6 +232,13 @@ export const GastosEstimadosDelMesGrillaMRT = ({
     onRegisterActions({ save, discard, isSaving });
   }, [save, discard, isSaving, onRegisterActions]);
 
+  const allMonths = useMemo(() => aniosYMesesAMostrar.flatMap(({ meses }) => meses), [aniosYMesesAMostrar]);
+
+  const visibleMonthCols = useMemo(() => {
+    const selected = new Set(mesesElegidos);
+    return allMonths.filter((m) => selected.has(m));
+  }, [allMonths, mesesElegidos]);
+
   const filteredRows = useMemo(() => {
     const q = filters.texto.trim().toLowerCase();
     const cats = rows.filter(isCategory);
@@ -242,12 +249,11 @@ export const GastosEstimadosDelMesGrillaMRT = ({
       const matchingChildren = children.filter((ch) => {
         if (!catMatches && !matchesText(ch, q)) return false;
         if (filters.estados.length > 0) {
-          // keep child if any selected visible month matches selected estado? use mesActualNombre? better any of mesesElegidos
-          const refMes = mesesElegidos.includes(mesActualNombre)
-            ? mesActualNombre
-            : mesesElegidos[mesesElegidos.length - 1];
-          const st = refMes ? getStatusForMonth(ch, refMes) : null;
-          if (!st || !filters.estados.includes(st)) return false;
+          const matchesEstado = visibleMonthCols.some((mes) => {
+            const st = getStatusForMonth(ch, mes);
+            return !!st && filters.estados.includes(st);
+          });
+          if (!matchesEstado) return false;
         }
         return true;
       });
@@ -269,14 +275,7 @@ export const GastosEstimadosDelMesGrillaMRT = ({
       }
     }
     return result;
-  }, [rows, collapsed, filters, mesesElegidos, mesActualNombre]);
-
-  const allMonths = useMemo(() => aniosYMesesAMostrar.flatMap(({ meses }) => meses), [aniosYMesesAMostrar]);
-
-  const visibleMonthCols = useMemo(() => {
-    const selected = new Set(mesesElegidos);
-    return allMonths.filter((m) => selected.has(m));
-  }, [allMonths, mesesElegidos]);
+  }, [rows, collapsed, filters, visibleMonthCols]);
 
   const columns = useMemo<MRT_ColumnDef<GastoEstimadoAnualUI>[]>(() => {
     const base: MRT_ColumnDef<GastoEstimadoAnualUI>[] = [
