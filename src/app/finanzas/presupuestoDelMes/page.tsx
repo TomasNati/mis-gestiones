@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GastoEstimadoAnualUI, months } from '@/lib/definitions';
 import { SeleccionadorPeriodo } from '@/components/comun/SeleccionadorPeriodo';
 import { AnioConMeses } from '@/components/comun/seleccionadorPeriodoHelper';
-import { SonIguales, transformNumberToCurrenty, exportarGastosEstimados } from '@/lib/helpers';
+import { SonIguales, transformNumberToCurrenty } from '@/lib/helpers';
 import {
   GastosEstimadosDelMesGrillaMRT,
   PresupuestoFilters,
@@ -16,7 +16,6 @@ import {
 } from '@/components/presupuesto/GastosEstimadosDelMesGrillaMRT';
 import { ConfiguracionNotificacion, Notificacion } from '@/components/Notificacion';
 import UndoIcon from '@mui/icons-material/Undo';
-import DownloadIcon from '@mui/icons-material/Download';
 import SaveIcon from '@mui/icons-material/Save';
 import TuneIcon from '@mui/icons-material/Tune';
 import FilterAltOutlinedIcon from '@mui/icons-material/FilterAltOutlined';
@@ -93,7 +92,7 @@ const StatCard = ({
     </Box>
     <Box
       sx={{
-        fontSize: 24,
+        fontSize: 18,
         fontWeight: 600,
         color: valueColor || 'var(--text-primary)',
         fontFamily: 'var(--font-display)',
@@ -241,13 +240,6 @@ const PresupuestoDelMes = () => {
     return { presupuesto, real, desvio, desvioPct, subcatsActivas, sobre, marginal, levemente, poco, mucho, pctUsado, pctMes, mes, anio: statsMonth.anio };
   }, [rowsActuales, statsMonth]);
 
-  const sumaParcial = useMemo(() => {
-    if (!statsMonth) return 0;
-    return rowsActuales
-      .filter((r) => selectedIds.includes(r.id) && !r.dbId?.startsWith('categoria'))
-      .reduce((acc, r) => acc + getMontoMes(r, statsMonth.mes, 'estimado'), 0);
-  }, [rowsActuales, selectedIds, statsMonth]);
-
   const totalSuma = useMemo(() => {
     if (!statsMonth) return 0;
     return rowsActuales
@@ -269,11 +261,6 @@ const PresupuestoDelMes = () => {
   const onDescartar = () => {
     gridActions?.discard();
     setCambiosPendientes(0);
-  };
-
-  const onExportar = () => {
-    const sel = rowsActuales.filter((r) => selectedIds.includes(r.id));
-    exportarGastosEstimados(sel.length ? sel : rowsActuales, mesesElegidos);
   };
 
   const onRegisterActions = useCallback((actions: { save: () => Promise<void>; discard: () => void; isSaving: boolean }) => {
@@ -301,17 +288,7 @@ const PresupuestoDelMes = () => {
           <Link underline="hover" color="inherit" href="/finanzas">Finanzas</Link>
           <Typography sx={{ fontSize: 12, color: 'var(--text-primary)' }}>Presupuesto del mes</Typography>
         </Breadcrumbs>
-        <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-          <Box component="button" type="button" onClick={onDescartar} disabled={cambiosPendientes === 0} sx={actionBtnSx(false, cambiosPendientes === 0)}>
-            <UndoIcon sx={{ fontSize: 16 }} /> Descartar
-          </Box>
-          <Box component="button" type="button" onClick={onExportar} sx={actionBtnSx(false, false)}>
-            <DownloadIcon sx={{ fontSize: 16 }} /> Exportar
-          </Box>
-          <Box component="button" type="button" onClick={onGuardar} disabled={cambiosPendientes === 0 || !!gridActions?.isSaving} sx={actionBtnSx(true, cambiosPendientes === 0 || !!gridActions?.isSaving)}>
-            <SaveIcon sx={{ fontSize: 16 }} /> Guardar cambios{cambiosPendientes > 0 ? <Box component="span" sx={{ ml: 0.5, bgcolor: 'rgba(255,255,255,0.2)', px: 0.75, borderRadius: '999px', fontSize: 11 }}>{cambiosPendientes}</Box> : null}
-          </Box>
-        </Box>
+        <Box />
       </Box>
 
       <Box sx={{ display: 'flex', alignItems: 'center', borderBottom: '1px solid var(--border-soft)', pr: 'var(--gutter)', '& .MuiBox-root:has(+ *), & > :first-of-type': { minWidth: 0 } }}>
@@ -328,14 +305,13 @@ const PresupuestoDelMes = () => {
 
       {hayMeses ? (
         <>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, px: 'var(--gutter)', pt: 1.5 }}>
-            <Box component="label" htmlFor="statsMonth" sx={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 500 }}>Resumen de</Box>
-            <Box component="select" id="statsMonth" value={statsMonthKey || ''} onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setStatsMonthKeyUser(e.target.value)} sx={{ height: 28, minWidth: 168, px: 1, fontSize: 12, fontFamily: 'var(--font-body)', color: 'var(--text-primary)', backgroundColor: 'var(--bg-inset)', border: '1px solid var(--border-soft)', borderRadius: '6px' }}>
-              {statsMonths.map((m) => (<option key={m.key} value={m.key}>{m.mes} {m.anio}</option>))}
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'auto repeat(5, minmax(0, 1fr))', gap: 0, px: 'var(--gutter)', py: 2, borderBottom: '1px solid var(--border-soft)', alignItems: 'stretch' }}>
+            <Box sx={{ pr: 2.5, mr: 0.5, borderRight: '1px solid var(--border-muted)', display: 'flex', flexDirection: 'column', justifyContent: 'center', minWidth: 190 }}>
+              <Box component="label" htmlFor="statsMonth" sx={{ fontSize: 11, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.04em', mb: 0.75 }}>Resumen de</Box>
+              <Box component="select" id="statsMonth" value={statsMonthKey || ''} onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setStatsMonthKeyUser(e.target.value)} sx={{ height: 30, minWidth: 168, px: 1, fontSize: 12, fontFamily: 'var(--font-body)', color: 'var(--text-primary)', backgroundColor: 'var(--bg-inset)', border: '1px solid var(--border-soft)', borderRadius: '6px' }}>
+                {statsMonths.map((m) => (<option key={m.key} value={m.key}>{m.mes} {m.anio}</option>))}
+              </Box>
             </Box>
-          </Box>
-
-          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 0, px: 'var(--gutter)', py: 2, borderBottom: '1px solid var(--border-soft)', alignItems: 'stretch' }}>
             {statsMonth ? (
               <>
                 <StatCard
@@ -364,7 +340,7 @@ const PresupuestoDelMes = () => {
             <StatCard label="Desvío" value={stats ? `${stats.desvio > 0 ? '+' : stats.desvio < 0 ? '-' : ''}${formatCurrency(Math.abs(stats.desvio))}` : '—'} delta={stats ? (<Box component="span" sx={{ color: stats.desvio <= 0 ? 'var(--success)' : 'var(--danger)', display: 'inline-flex', alignItems: 'center', gap: 0.5 }}><TrendingDownIcon sx={{ fontSize: 14, transform: stats.desvio > 0 ? 'rotate(180deg)' : 'none' }} /> {Math.abs(stats.desvioPct).toFixed(0)}% {stats.desvio <= 0 ? 'por debajo' : 'por encima'}</Box>) : '—'} />
             <Box sx={{ px: 2, py: 0.5, borderRight: '1px solid var(--border-muted)', position: 'relative', '&:hover .sobre-tooltip, &:focus-within .sobre-tooltip': { display: 'block' } }} tabIndex={0}>
               <Box sx={{ fontSize: 11, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.04em', mb: 0.75, display: 'flex', alignItems: 'center', gap: 0.5 }}>Sobre presupuesto <InfoOutlinedIcon sx={{ fontSize: 13, color: 'var(--text-tertiary)' }} /></Box>
-              <Box sx={{ fontSize: 24, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-display)', lineHeight: 1.15 }}>{stats ? `${stats.sobre.length} subcategorías` : '—'}</Box>
+              <Box sx={{ fontSize: 18, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-display)', lineHeight: 1.15 }}>{stats ? `${stats.sobre.length} subcategorías` : '—'}</Box>
               <Box sx={{ fontSize: 12, color: 'var(--text-tertiary)', mt: 0.75 }}>{stats ? `${stats.marginal} marginal · ${stats.levemente} levemente · ${stats.poco} por poco · ${stats.mucho} por mucho` : 'Sin mes seleccionado'}</Box>
               {stats && stats.sobre.length > 0 ? (
                 <Box className="sobre-tooltip" sx={{ display: 'none', position: 'absolute', top: 'calc(100% + 10px)', left: 0, zIndex: 10, minWidth: 280, p: 1.25, bgcolor: 'var(--bg-overlay)', border: '1px solid var(--border-soft)', borderRadius: '6px', boxShadow: 'var(--shadow-overlay)' }}>
@@ -432,8 +408,24 @@ const PresupuestoDelMes = () => {
               <input value={filters.texto} onChange={(e) => setFilters((f) => ({ ...f, texto: e.target.value }))} placeholder="Filtrar categoría o subcategoría…" style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', color: 'var(--text-primary)', fontSize: 12, fontFamily: 'var(--font-body)' }} />
             </Box>
 
+            <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+              <Box component="button" type="button" onClick={onDescartar} disabled={cambiosPendientes === 0} sx={actionBtnSx(false, cambiosPendientes === 0)}>
+                <UndoIcon sx={{ fontSize: 16 }} /> Descartar
+              </Box>
+              <Box component="button" type="button" onClick={onGuardar} disabled={cambiosPendientes === 0 || !!gridActions?.isSaving} sx={actionBtnSx(true, cambiosPendientes === 0 || !!gridActions?.isSaving)}>
+                <SaveIcon sx={{ fontSize: 16 }} /> Guardar cambios{cambiosPendientes > 0 ? <Box component="span" sx={{ ml: 0.5, bgcolor: 'rgba(255,255,255,0.2)', px: 0.75, borderRadius: '999px', fontSize: 11 }}>{cambiosPendientes}</Box> : null}
+              </Box>
+            </Box>
+
             <Box sx={{ flex: 1 }} />
-            <Box sx={{ fontSize: 12, color: 'var(--text-secondary)' }}>Suma parcial <Box component="span" sx={{ fontFamily: 'var(--font-mono)', color: 'var(--text-primary)' }}>{formatCurrency(sumaParcial)}</Box></Box>
+            <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
+              {(['dentro', 'cerca', 'marginal', 'levemente-pasado', 'pasado', 'muy-pasado'] as EstadoPresupuesto[]).map((e) => (
+                <Box key={e} component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75, height: 22, px: 1, borderRadius: '999px', border: '1px solid var(--border-soft)', color: estadoColor[e], fontSize: 11, whiteSpace: 'nowrap' }}>
+                  <Box component="span" sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: 'currentColor', flexShrink: 0 }} />
+                  {estadoLabel[e]}
+                </Box>
+              ))}
+            </Box>
           </Box>
 
           <Box sx={{ px: 0 }}>
