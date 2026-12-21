@@ -7,13 +7,12 @@ import { AnioConMeses } from '../comun/seleccionadorPeriodoHelper';
 import { EntidadNombre } from '@/components/comun/EntidadNombre';
 import {
   MaterialReactTable,
+  MRT_ExpandButton,
   useMaterialReactTable,
   type MRT_ColumnDef,
   type MRT_RowSelectionState,
 } from 'material-react-table';
 import { Box } from '@mui/material';
-import ChevronRightIcon from '@mui/icons-material/ChevronRight';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MRT_NUMERIC_CELL_SX, MRT_SURFACE_PAGE, mrtTableStyleProps } from '../ui/table/mrtTable';
 import { columnWidths, styles } from './GastosEstimadosDelMesGrillaMRT.styles';
@@ -27,6 +26,8 @@ export interface PresupuestoFilters {
   estados: EstadoPresupuesto[];
   texto: string;
 }
+
+type Row = GastoEstimadoAnualUI & { categoriaNombre?: string };
 
 interface Props {
   gastos: GastoEstimadoAnualUI[];
@@ -67,10 +68,11 @@ const percentLabel = (estimado: number, real: number) => {
 
 const formatMoney = (n: number) => (n ? transformNumberToCurrenty(Math.round(n), 0) : '—');
 
-const isCategory = (row: GastoEstimadoAnualUI) => !!row.dbId?.startsWith('categoria');
-
-const matchesText = (row: GastoEstimadoAnualUI, q: string) =>
-  !q || row.descripcion.toLowerCase().includes(q.toLowerCase());
+const matchesText = (row: Row, q: string) => {
+  if (!q) return true;
+  const hay = `${row.descripcion} ${row.categoriaNombre || ''}`.toLowerCase();
+  return hay.includes(q.toLowerCase());
+};
 
 export const getStatusForMonth = (row: GastoEstimadoAnualUI, mes: string): EstadoPresupuesto | null => {
   const item = row[mes] as GastoEstimadoItemDelMes | undefined;
@@ -104,23 +106,20 @@ export const GastosEstimadosDelMesGrillaMRT = ({
   onSelectionChange,
   onSaveSuccess,
 }: Props) => {
-  const [rows, setRows] = useState<GastoEstimadoAnualUI[]>(gastos);
-  const [collapsed, setCollapsed] = useState<Record<string, boolean>>(() => {
-    const init: Record<string, boolean> = {};
-    gastos.filter((g) => g.colapsado && isCategory(g)).forEach((g) => (init[g.id] = true));
-    return init;
-  });
+  const [rows, setRows] = useState<Row[]>(gastos as Row[]);
   const [rowSelection, setRowSelection] = useState<MRT_RowSelectionState>({});
+  const [editingCell, setEditingCell] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const dirtyRef = useRef<Record<string, { before: GastoEstimadoAnualUI; after: GastoEstimadoAnualUI }>>({});
-  const rowsRef = useRef(rows);
-  rowsRef.current = rows;
-  const gastosRef = useRef(gastos);
-  gastosRef.current = gastos;
+  const dirtyRef = useRef<Record<string, { before: Row; after: Row }>>({});
+  const rowsRef = useRef<Row[]>(rows);
+  const gastosRef = useRef<Row[]>(gastos as Row[]);
 
   useEffect(() => {
-    onDirtyChange(0);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    rowsRef.current = rows;
+  }, [rows]);
+
+  useEffect(() => {
+    gastosRef.current = gastos as Row[];
   }, [gastos]);
 
   useEffect(() => {
@@ -133,18 +132,15 @@ export const GastosEstimadosDelMesGrillaMRT = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rowSelection]);
 
-  const mesesVisibles = useMemo(() => aniosYMesesAMostrar.flatMap(({ meses }) => meses), [aniosYMesesAMostrar]);
-
   const updateDirtyCount = useCallback(() => {
     onDirtyChange(Object.keys(dirtyRef.current).length);
   }, [onDirtyChange]);
 
   const markDirty = useCallback(
-    (before: GastoEstimadoAnualUI, after: GastoEstimadoAnualUI) => {
+    (before: Row, after: Row) => {
       const existing = dirtyRef.current[after.id];
       if (!existing) dirtyRef.current[after.id] = { before, after };
       else dirtyRef.current[after.id] = { before: existing.before, after };
-      // if equal to before, remove
       if (JSON.stringify(dirtyRef.current[after.id].before) === JSON.stringify(after)) {
         delete dirtyRef.current[after.id];
       }
@@ -153,13 +149,6 @@ export const GastosEstimadosDelMesGrillaMRT = ({
     [updateDirtyCount],
   );
 
-  const recomputeCategoryTotals = useCallback((allRows: GastoEstimadoAnualUI[], categoriaId: string, mes: string) => {
-    const children = allRows.filter((r) => r.categoriaId === categoriaId && !isCategory(r));
-    const totalEstimado = children.reduce((acc, r) => acc + getMontoMes(r, mes, 'estimado'), 0);
-    const totalReal = children.reduce((acc, r) => acc + getMontoMes(r, mes, 'real'), 0);
-    return { totalEstimado, totalReal };
-  }, []);
-
   const handleEstimateChange = useCallback(
     (rowId: string, mes: string, value: number) => {
       setRows((prev) => {
@@ -167,26 +156,15 @@ export const GastosEstimadosDelMesGrillaMRT = ({
         if (idx < 0) return prev;
         const before = prev[idx];
         const item = (before[mes] as GastoEstimadoItemDelMes) || { estimado: 0, real: 0 };
-        const after: GastoEstimadoAnualUI = {
+        const after: Row = {
           ...before,
           [mes]: { ...item, estimado: value, modificado: true },
         };
-        const next = prev.map((r) => (r.id === rowId ? after : r));
-        // update category total
-        if (before.categoriaId) {
-          const catIdx = next.findIndex((r) => r.id === before.categoriaId);
-          if (catIdx >= 0) {
-            const cat = next[catIdx];
-            const { totalEstimado, totalReal } = recomputeCategoryTotals(next, before.categoriaId, mes);
-            const catItem = (cat[mes] as GastoEstimadoItemDelMes) || { estimado: 0, real: 0 };
-            next[catIdx] = { ...cat, [mes]: { ...catItem, estimado: totalEstimado, real: totalReal } };
-          }
-        }
         markDirty(before, after);
-        return next;
+        return prev.map((r) => (r.id === rowId ? after : r));
       });
     },
-    [markDirty, recomputeCategoryTotals],
+    [markDirty],
   );
 
   const discard = useCallback(() => {
@@ -194,6 +172,8 @@ export const GastosEstimadosDelMesGrillaMRT = ({
     dirtyRef.current = {};
     onDirtyChange(0);
   }, [onDirtyChange]);
+
+  const mesesVisibles = useMemo(() => aniosYMesesAMostrar.flatMap(({ meses }) => meses), [aniosYMesesAMostrar]);
 
   const save = useCallback(async () => {
     const dirtyEntries = Object.values(dirtyRef.current);
@@ -241,78 +221,42 @@ export const GastosEstimadosDelMesGrillaMRT = ({
 
   const filteredRows = useMemo(() => {
     const q = filters.texto.trim().toLowerCase();
-    const cats = rows.filter(isCategory);
-    const result: GastoEstimadoAnualUI[] = [];
-    for (const cat of cats) {
-      const children = rows.filter((r) => r.categoriaId === cat.id);
-      const catMatches = matchesText(cat, q);
-      const matchingChildren = children.filter((ch) => {
-        if (!catMatches && !matchesText(ch, q)) return false;
-        if (filters.estados.length > 0) {
-          const matchesEstado = visibleMonthCols.some((mes) => {
-            const st = getStatusForMonth(ch, mes);
-            return !!st && filters.estados.includes(st);
-          });
-          if (!matchesEstado) return false;
-        }
-        return true;
-      });
-      const anyChildMatch = matchingChildren.length > 0;
-      if (!catMatches && !anyChildMatch) continue;
-      // when filtering by estado, hide category unless has matching children
-      if (filters.estados.length > 0 && !anyChildMatch) continue;
-      result.push(cat);
-      if (!collapsed[cat.id]) {
-        const kids =
-          q || filters.estados.length > 0
-            ? catMatches && filters.estados.length === 0
-              ? children.filter((c) => matchesText(c, q) || catMatches)
-              : matchingChildren
-            : children;
-        // but when cat matches text and no estado filter, show all its children
-        const finalKids = q && catMatches && filters.estados.length === 0 ? children : kids;
-        result.push(...finalKids);
+    return rows.filter((r) => {
+      if (!matchesText(r, q)) return false;
+      if (filters.estados.length > 0) {
+        const matchesEstado = visibleMonthCols.some((mes) => {
+          const st = getStatusForMonth(r, mes);
+          return !!st && filters.estados.includes(st);
+        });
+        if (!matchesEstado) return false;
       }
-    }
-    return result;
-  }, [rows, collapsed, filters, visibleMonthCols]);
+      return true;
+    });
+  }, [rows, filters, visibleMonthCols]);
 
-  const columns = useMemo<MRT_ColumnDef<GastoEstimadoAnualUI>[]>(() => {
-    const base: MRT_ColumnDef<GastoEstimadoAnualUI>[] = [
+  const columns = useMemo<MRT_ColumnDef<Row>[]>(() => {
+    const base: MRT_ColumnDef<Row>[] = [
+      {
+        id: 'categoriaNombre',
+        header: 'Categoría',
+        accessorFn: (row) => row.categoriaNombre || '',
+        enableGrouping: true,
+      },
       {
         id: 'descripcion',
-        header: 'Categoría / Subcategoría',
+        header: 'Subcategoría',
         accessorFn: (row) => row.descripcion,
         size: columnWidths.descripcion,
         grow: false,
+        enableGrouping: false,
         Cell: ({ row }) => {
           const r = row.original;
-          const cat = isCategory(r);
           return (
-            <Box sx={styles.descriptionCell(cat)}>
-              {cat ? (
-                <Box
-                  component="button"
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setCollapsed((p) => ({ ...p, [r.id]: !p[r.id] }));
-                  }}
-                  sx={styles.collapseButton}
-                  aria-label={collapsed[r.id] ? 'Expandir' : 'Colapsar'}
-                >
-                  {collapsed[r.id] ? <ChevronRightIcon fontSize="small" /> : <ExpandMoreIcon fontSize="small" />}
-                </Box>
-              ) : null}
-              <Box sx={styles.descriptionText(cat)}>
+            <Box sx={styles.descriptionCell(false)}>
+              <Box sx={styles.descriptionText(false)}>
                 <EntidadNombre nombre={r.descripcion} active={r.activo} />
               </Box>
-              {cat ? (
-                <Box component="span" sx={styles.categoryCount}>
-                  {rows.filter((x) => x.categoriaId === r.id).length}
-                </Box>
-              ) : null}
-              {!r.activo && !cat ? (
+              {!r.activo ? (
                 <Box component="span" sx={styles.inactiveBadge}>
                   Inactiva
                 </Box>
@@ -324,7 +268,7 @@ export const GastosEstimadosDelMesGrillaMRT = ({
       },
     ];
 
-    const monthCols: MRT_ColumnDef<GastoEstimadoAnualUI>[] = visibleMonthCols.map((mes) => ({
+    const monthCols: MRT_ColumnDef<Row>[] = visibleMonthCols.map((mes) => ({
       id: `mes_${mes}`,
       header: mes,
       Header: () => (
@@ -336,13 +280,31 @@ export const GastosEstimadosDelMesGrillaMRT = ({
       accessorFn: (row) => getMontoMes(row, mes, 'estimado'),
       size: columnWidths.mes,
       grow: false,
+      enableGrouping: false,
+      aggregationFn: (_columnId, leafRows) =>
+        leafRows.reduce((acc, row) => acc + getMontoMes(row.original, mes, 'estimado'), 0),
       muiTableHeadCellProps: {
         align: 'right',
         sx: mes === mesActualNombre ? styles.monthHeaderCurrent : undefined,
       },
       muiTableBodyCellProps: ({ row }) => {
         const item = row.original[mes] as GastoEstimadoItemDelMes | undefined;
-        return { align: 'right', sx: { ...MRT_NUMERIC_CELL_SX, ...styles.monthBodyCell(item?.modificado) } };
+        const isEditing = editingCell === `${row.original.id}-${mes}`;
+        return {
+          align: 'right',
+          sx: { ...MRT_NUMERIC_CELL_SX, ...styles.monthBodyCell(item?.modificado || isEditing) },
+        };
+      },
+      AggregatedCell: ({ row }) => {
+        const leafs = row.getLeafRows().map((lr) => lr.original);
+        const estimado = leafs.reduce((acc: number, r: Row) => acc + getMontoMes(r, mes, 'estimado'), 0);
+        const real = leafs.reduce((acc: number, r: Row) => acc + getMontoMes(r, mes, 'real'), 0);
+        return (
+          <Box sx={styles.categoryAmountBox}>
+            {filters.vista !== 'real' ? <Box sx={styles.categoryEstimado}>{formatMoney(estimado)}</Box> : null}
+            {filters.vista !== 'estimado' ? <Box sx={styles.categoryReal}>{formatMoney(real)}</Box> : null}
+          </Box>
+        );
       },
       Cell: ({ row }) => {
         const r = row.original;
@@ -352,68 +314,62 @@ export const GastosEstimadosDelMesGrillaMRT = ({
         const st = statusOf(estimado, real);
         const showEstimado = filters.vista !== 'real';
         const showReal = filters.vista !== 'estimado';
-        if (isCategory(r)) {
-          return (
-            <Box sx={styles.categoryAmountBox}>
-              {showEstimado ? <Box sx={styles.categoryEstimado}>{formatMoney(estimado)}</Box> : null}
-              {showReal ? <Box sx={styles.categoryReal}>{formatMoney(real)}</Box> : null}
-            </Box>
-          );
-        }
         const inactiveNoData = !r.activo && !estimado && !real;
+        const isEditing = editingCell === `${r.id}-${mes}`;
         return (
           <Box
-            onDoubleClick={() => {
-              const el = document.getElementById(`edit-${r.id}-${mes}`) as HTMLInputElement | null;
-              if (el) {
-                el.value = String(estimado || '');
-                el.style.display = 'block';
-                el.focus();
-                el.select();
-              }
-            }}
+            onDoubleClick={() => setEditingCell(`${r.id}-${mes}`)}
             sx={styles.editableCell}
-            title={st ? percentLabel(estimado, real) : undefined}
+            title={isEditing ? undefined : st ? percentLabel(estimado, real) : undefined}
           >
-            {showEstimado ? (
-              <Box sx={styles.estimadoValue(item?.modificado)}>
-                {inactiveNoData ? <span style={styles.noData}>—</span> : formatMoney(estimado)}
+            {isEditing ? (
+              <Box component="span" sx={styles.estimateInputShell}>
+                <input
+                  type="number"
+                  defaultValue={estimado || ''}
+                  autoFocus
+                  aria-label={`Estimado ${r.descripcion} ${mes}`}
+                  style={styles.estimateInput}
+                  onFocus={(e) => e.currentTarget.select()}
+                  onBlur={(e) => {
+                    setEditingCell(null);
+                    const v = parseFloat(e.currentTarget.value || '0');
+                    if (v !== estimado) handleEstimateChange(r.id, mes, isNaN(v) ? 0 : v);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+                    if (e.key === 'Escape') {
+                      (e.target as HTMLInputElement).value = String(estimado || '');
+                      (e.target as HTMLInputElement).blur();
+                    }
+                  }}
+                />
               </Box>
-            ) : null}
-            <input
-              id={`edit-${r.id}-${mes}`}
-              type="number"
-              defaultValue={estimado || ''}
-              style={styles.estimateInput}
-              onBlur={(e) => {
-                e.currentTarget.style.display = 'none';
-                const v = parseFloat(e.currentTarget.value || '0');
-                if (v !== estimado) handleEstimateChange(r.id, mes, isNaN(v) ? 0 : v);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-                if (e.key === 'Escape') {
-                  (e.target as HTMLInputElement).value = String(estimado || '');
-                  (e.target as HTMLInputElement).blur();
-                }
-              }}
-            />
-            {showReal ? (
-              real > 0 || (!inactiveNoData && filters.vista === 'real') ? (
-                <Box sx={styles.realValue(st ? statusColor[st] : 'var(--text-tertiary)')}>
-                  {st ? <Box component="span" sx={styles.statusDot} /> : null}
-                  <span>{formatMoney(real)}</span>
-                </Box>
-              ) : !showEstimado ? (
-                <Box sx={styles.realEmpty}>—</Box>
-              ) : null
-            ) : null}
+            ) : (
+              <>
+                {showEstimado ? (
+                  <Box sx={styles.estimadoValue(item?.modificado)}>
+                    {inactiveNoData ? <span style={styles.noData}>—</span> : formatMoney(estimado)}
+                  </Box>
+                ) : null}
+                {showReal ? (
+                  real > 0 || (!inactiveNoData && filters.vista === 'real') ? (
+                    <Box sx={styles.realValue(st ? statusColor[st] : 'var(--text-tertiary)')}>
+                      {st ? <Box component="span" sx={styles.statusDot} /> : null}
+                      <span>{formatMoney(real)}</span>
+                    </Box>
+                  ) : !showEstimado ? (
+                    <Box sx={styles.realEmpty}>—</Box>
+                  ) : null
+                ) : null}
+              </>
+            )}
           </Box>
         );
       },
       Footer: () => {
-        const totalEst = rows.filter(isCategory).reduce((acc, r) => acc + getMontoMes(r, mes, 'estimado'), 0);
-        const totalReal = rows.filter(isCategory).reduce((acc, r) => acc + getMontoMes(r, mes, 'real'), 0);
+        const totalEst = filteredRows.reduce((acc, r) => acc + getMontoMes(r, mes, 'estimado'), 0);
+        const totalReal = filteredRows.reduce((acc, r) => acc + getMontoMes(r, mes, 'real'), 0);
         return (
           <Box sx={styles.footerBox}>
             {filters.vista !== 'real' ? <Box sx={styles.footerEstimado}>{formatMoney(totalEst)}</Box> : null}
@@ -423,14 +379,28 @@ export const GastosEstimadosDelMesGrillaMRT = ({
       },
     }));
 
-    const promedioCol: MRT_ColumnDef<GastoEstimadoAnualUI> = {
+    const promedioCol: MRT_ColumnDef<Row> = {
       id: 'promedio',
       header: 'Promedio',
       accessorFn: (row) => calcPromedio(row, allMonths, 'estimado'),
       size: columnWidths.promedio,
       grow: false,
+      enableGrouping: false,
+      aggregationFn: (_columnId, leafRows) =>
+        leafRows.reduce((acc, row) => acc + calcPromedio(row.original, allMonths, 'estimado'), 0),
       muiTableHeadCellProps: { align: 'right' },
       muiTableBodyCellProps: { align: 'right', sx: { ...MRT_NUMERIC_CELL_SX, ...styles.promedioBodyCell } },
+      AggregatedCell: ({ row }) => {
+        const leafs = row.getLeafRows().map((lr) => lr.original);
+        const est = leafs.reduce((acc: number, r: Row) => acc + calcPromedio(r, allMonths, 'estimado'), 0);
+        const real = leafs.reduce((acc: number, r: Row) => acc + calcPromedio(r, allMonths, 'real'), 0);
+        return (
+          <Box sx={styles.categoryAmountBox}>
+            {filters.vista !== 'real' ? <Box sx={styles.categoryEstimado}>{formatMoney(est)}</Box> : null}
+            {filters.vista !== 'estimado' ? <Box sx={styles.categoryReal}>{formatMoney(real)}</Box> : null}
+          </Box>
+        );
+      },
       Cell: ({ row }) => {
         const r = row.original;
         const est = calcPromedio(r, allMonths, 'estimado');
@@ -443,9 +413,8 @@ export const GastosEstimadosDelMesGrillaMRT = ({
         );
       },
       Footer: () => {
-        const cats = rows.filter(isCategory);
-        const est = cats.reduce((acc, r) => acc + calcPromedio(r, allMonths, 'estimado'), 0);
-        const real = cats.reduce((acc, r) => acc + calcPromedio(r, allMonths, 'real'), 0);
+        const est = filteredRows.reduce((acc, r) => acc + calcPromedio(r, allMonths, 'estimado'), 0);
+        const real = filteredRows.reduce((acc, r) => acc + calcPromedio(r, allMonths, 'real'), 0);
         return (
           <Box sx={styles.footerBox}>
             {filters.vista !== 'real' ? <Box sx={styles.footerEstimado}>{formatMoney(est)}</Box> : null}
@@ -456,16 +425,20 @@ export const GastosEstimadosDelMesGrillaMRT = ({
     };
 
     return [...base, ...monthCols, promedioCol];
-  }, [allMonths, visibleMonthCols, mesActualNombre, filters.vista, rows, collapsed, handleEstimateChange]);
-
-  const columnOrder = useMemo(() => ['mrt-row-select', ...columns.map((c) => c.id as string)], [columns]);
+  }, [allMonths, visibleMonthCols, mesActualNombre, filters.vista, filteredRows, handleEstimateChange, editingCell]);
 
   const table = useMaterialReactTable({
     columns,
     data: filteredRows,
-    state: { columnOrder, rowSelection, isLoading: isLoading || isSaving, showProgressBars: isLoading || isSaving },
+    initialState: { density: 'compact', expanded: true },
+    state: {
+      rowSelection,
+      grouping: ['categoriaNombre'],
+      isLoading: isLoading || isSaving,
+      showProgressBars: isLoading || isSaving,
+    },
     onRowSelectionChange: setRowSelection,
-    enableRowSelection: true,
+    enableRowSelection: (row) => !row.getIsGrouped(),
     enableSelectAll: true,
     getRowId: (row) => row.id,
     enableStickyHeader: true,
@@ -478,14 +451,36 @@ export const GastosEstimadosDelMesGrillaMRT = ({
     enableDensityToggle: false,
     enableFullScreenToggle: false,
     enableHiding: false,
-    enableExpanding: false,
+    enableGrouping: true,
+    groupedColumnMode: 'remove',
+    enableExpanding: true,
+    displayColumnDefOptions: {
+      'mrt-row-expand': {
+        header: 'Categoría',
+        size: 260,
+        Cell: ({ row, table, staticRowIndex }) => {
+          if (!row.getIsGrouped()) return null;
+          return (
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+              <MRT_ExpandButton row={row} table={table} staticRowIndex={staticRowIndex} />
+              <Box component="span" sx={{ fontWeight: 600, color: 'var(--text-primary)' }}>
+                {String(row.groupingValue ?? '')}
+              </Box>
+              <Box component="span" sx={styles.categoryCount}>
+                {row.getLeafRows().length}
+              </Box>
+            </Box>
+          );
+        },
+      },
+    },
     layoutMode: 'grid-no-grow',
     ...mrtTableStyleProps({ surface: MRT_SURFACE_PAGE }),
     muiTableContainerProps: { sx: styles.tableContainer },
     muiTableProps: { size: 'small', sx: styles.table },
     muiTableBodyRowProps: ({ row }) => ({
       hover: false,
-      sx: styles.bodyRow(isCategory(row.original), row.original.activo, MRT_SURFACE_PAGE),
+      sx: styles.bodyRow(row.getIsGrouped(), row.original.activo, MRT_SURFACE_PAGE),
     }),
     muiTableHeadCellProps: { sx: styles.headCell },
   });

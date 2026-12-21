@@ -7,7 +7,7 @@ export const columnWidths = {
 } as const;
 
 export const inputWidths = {
-  estimate: 96,
+  estimate: 104,
 } as const;
 
 export const styles = {
@@ -83,16 +83,32 @@ export const styles = {
     fontSize: 13,
   }),
   noData: { color: 'var(--text-tertiary)' } as CSSProperties,
-  estimateInput: {
-    display: 'none',
+  /** `.input sm mono right is-focus` del mockup: marco con foco y ancho de celda. */
+  estimateInputShell: {
+    display: 'flex',
+    alignItems: 'center',
     width: inputWidths.estimate,
-    marginLeft: 'auto',
-    background: 'var(--bg-inset)',
+    height: 'var(--control-h-sm)',
+    ml: 'auto',
+    px: 1,
+    background: 'var(--bg-page)',
+    border: '1px solid var(--accent-emphasis)',
+    borderRadius: 'var(--radius)',
+    boxShadow: 'var(--shadow-focus)',
     color: 'var(--text-primary)',
-    border: '1px solid var(--accent)',
-    borderRadius: 4,
-    padding: '2px 6px',
-    font: 'inherit',
+    fontSize: 13,
+  },
+  estimateInput: {
+    flex: 1,
+    minWidth: 0,
+    background: 'none',
+    border: 0,
+    outline: 'none',
+    padding: 0,
+    color: 'inherit',
+    fontSize: 'inherit',
+    fontFamily: 'var(--font-mono)',
+    fontVariantNumeric: 'tabular-nums',
     textAlign: 'right',
   } as CSSProperties,
   realValue: (color: string) => ({

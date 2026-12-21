@@ -160,10 +160,13 @@ const PresupuestoDelMes = () => {
       setIsLoading(true);
       try {
         const data = await obtenerGastosEstimadosPorAnio(fechaDesde, fechaHasta, incluirInactivosVal);
-        const colapsadas = ['Viajes - Total mensual', 'Other - Total mensual'];
-        data.filter((g) => colapsadas.includes(g.descripcion)).forEach((g) => (g.colapsado = true));
-        setGastosEstimados(data);
-        setRowsActuales(data);
+        const normalized: GastoEstimadoAnualUI[] = data.map((g) => ({
+          ...g,
+          descripcion: g.descripcion.replace(/^-+\s*/, '').trim(),
+          categoriaNombre: g.categoriaNombre || 'Sin categoría',
+        }));
+        setGastosEstimados(normalized);
+        setRowsActuales(normalized);
       } catch {
         setConfigNotificacion({ open: true, severity: 'error', mensaje: 'No se pudo cargar el presupuesto.' });
       } finally {
@@ -206,10 +209,9 @@ const PresupuestoDelMes = () => {
   const stats = useMemo(() => {
     if (!statsMonth) return null;
     const mes = statsMonth.mes;
-    const cats = rowsActuales.filter((r) => !!r.dbId?.startsWith('categoria'));
-    const subcats = rowsActuales.filter((r) => !r.dbId?.startsWith('categoria'));
-    const presupuesto = cats.reduce((acc, r) => acc + getMontoMes(r, mes, 'estimado'), 0);
-    const real = cats.reduce((acc, r) => acc + getMontoMes(r, mes, 'real'), 0);
+    const subcats = rowsActuales;
+    const presupuesto = subcats.reduce((acc, r) => acc + getMontoMes(r, mes, 'estimado'), 0);
+    const real = subcats.reduce((acc, r) => acc + getMontoMes(r, mes, 'real'), 0);
     const desvio = real - presupuesto;
     const desvioPct = presupuesto ? (desvio / presupuesto) * 100 : 0;
     const subcatsActivas = subcats.filter((s) => s.activo).length;
@@ -242,9 +244,7 @@ const PresupuestoDelMes = () => {
 
   const totalSuma = useMemo(() => {
     if (!statsMonth) return 0;
-    return rowsActuales
-      .filter((r) => !!r.dbId?.startsWith('categoria'))
-      .reduce((acc, r) => acc + getMontoMes(r, statsMonth.mes, 'estimado'), 0);
+    return rowsActuales.reduce((acc, r) => acc + getMontoMes(r, statsMonth.mes, 'estimado'), 0);
   }, [rowsActuales, statsMonth]);
 
   const onGuardar = async () => {
@@ -283,33 +283,134 @@ const PresupuestoDelMes = () => {
 
   return (
     <Box sx={{ minHeight: '100%' }}>
-      <Box sx={{ px: 'var(--gutter)', pt: 2, pb: 1.5, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 2, borderBottom: '1px solid var(--border-soft)' }}>
-        <Breadcrumbs aria-label="breadcrumb" sx={{ fontSize: 12, color: 'var(--text-tertiary)', '& a': { color: 'var(--text-secondary)', textDecoration: 'none' } }}>
-          <Link underline="hover" color="inherit" href="/finanzas">Finanzas</Link>
+      <Box
+        sx={{
+          px: 'var(--gutter)',
+          pt: 2,
+          pb: 1.5,
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'flex-start',
+          gap: 2,
+          borderBottom: '1px solid var(--border-soft)',
+        }}
+      >
+        <Breadcrumbs
+          aria-label="breadcrumb"
+          sx={{
+            fontSize: 12,
+            color: 'var(--text-tertiary)',
+            '& a': { color: 'var(--text-secondary)', textDecoration: 'none' },
+          }}
+        >
+          <Link underline="hover" color="inherit" href="/finanzas">
+            Finanzas
+          </Link>
           <Typography sx={{ fontSize: 12, color: 'var(--text-primary)' }}>Presupuesto del mes</Typography>
         </Breadcrumbs>
         <Box />
       </Box>
 
-      <Box sx={{ display: 'flex', alignItems: 'center', borderBottom: '1px solid var(--border-soft)', pr: 'var(--gutter)', '& .MuiBox-root:has(+ *), & > :first-of-type': { minWidth: 0 } }}>
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          borderBottom: '1px solid var(--border-soft)',
+          pr: 'var(--gutter)',
+          '& .MuiBox-root:has(+ *), & > :first-of-type': { minWidth: 0 },
+        }}
+      >
         <Box sx={{ flex: 1, minWidth: 0, '& > *': { borderBottom: 'none !important' } }}>
-          <SeleccionadorPeriodo anio={anioInicial} mes={months[mesInicial]} onAnioConMesesElegidos={handlePeriodoChanged} disableChangeMonths={cambiosPendientes > 0} />
+          <SeleccionadorPeriodo
+            anio={anioInicial}
+            mes={months[mesInicial]}
+            onAnioConMesesElegidos={handlePeriodoChanged}
+            disableChangeMonths={cambiosPendientes > 0}
+          />
         </Box>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, pl: 2, flexShrink: 0 }}>
-          <Box component="label" sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, fontSize: 12, color: 'var(--text-secondary)', cursor: 'pointer', whiteSpace: 'nowrap' }}>
-            <input type="checkbox" checked={incluirInactivos} onChange={handleIncluirInactivos} style={{ accentColor: 'var(--accent)' }} /> Incluir inactivos
+          <Box
+            component="label"
+            sx={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 1,
+              fontSize: 12,
+              color: 'var(--text-secondary)',
+              cursor: 'pointer',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            <input
+              type="checkbox"
+              checked={incluirInactivos}
+              onChange={handleIncluirInactivos}
+              style={{ accentColor: 'var(--accent)' }}
+            />{' '}
+            Incluir inactivos
           </Box>
-          <Box sx={{ fontSize: 12, color: 'var(--text-tertiary)', whiteSpace: 'nowrap' }}>Elegí meses consecutivos</Box>
         </Box>
       </Box>
 
       {hayMeses ? (
         <>
-          <Box sx={{ display: 'grid', gridTemplateColumns: 'auto repeat(5, minmax(0, 1fr))', gap: 0, px: 'var(--gutter)', py: 2, borderBottom: '1px solid var(--border-soft)', alignItems: 'stretch' }}>
-            <Box sx={{ pr: 2.5, mr: 0.5, borderRight: '1px solid var(--border-muted)', display: 'flex', flexDirection: 'column', justifyContent: 'center', minWidth: 190 }}>
-              <Box component="label" htmlFor="statsMonth" sx={{ fontSize: 11, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.04em', mb: 0.75 }}>Resumen de</Box>
-              <Box component="select" id="statsMonth" value={statsMonthKey || ''} onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setStatsMonthKeyUser(e.target.value)} sx={{ height: 30, minWidth: 168, px: 1, fontSize: 12, fontFamily: 'var(--font-body)', color: 'var(--text-primary)', backgroundColor: 'var(--bg-inset)', border: '1px solid var(--border-soft)', borderRadius: '6px' }}>
-                {statsMonths.map((m) => (<option key={m.key} value={m.key}>{m.mes} {m.anio}</option>))}
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: 'auto repeat(5, minmax(0, 1fr))',
+              gap: 0,
+              px: 'var(--gutter)',
+              py: 2,
+              borderBottom: '1px solid var(--border-soft)',
+              alignItems: 'stretch',
+            }}
+          >
+            <Box
+              sx={{
+                pr: 2.5,
+                mr: 0.5,
+                borderRight: '1px solid var(--border-muted)',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'center',
+                minWidth: 190,
+              }}
+            >
+              <Box
+                component="label"
+                htmlFor="statsMonth"
+                sx={{
+                  fontSize: 11,
+                  color: 'var(--text-tertiary)',
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.04em',
+                  mb: 0.75,
+                }}
+              >
+                Resumen de
+              </Box>
+              <Box
+                component="select"
+                id="statsMonth"
+                value={statsMonthKey || ''}
+                onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setStatsMonthKeyUser(e.target.value)}
+                sx={{
+                  height: 30,
+                  minWidth: 168,
+                  px: 1,
+                  fontSize: 12,
+                  fontFamily: 'var(--font-body)',
+                  color: 'var(--text-primary)',
+                  backgroundColor: 'var(--bg-inset)',
+                  border: '1px solid var(--border-soft)',
+                  borderRadius: '6px',
+                }}
+              >
+                {statsMonths.map((m) => (
+                  <option key={m.key} value={m.key}>
+                    {m.mes} {m.anio}
+                  </option>
+                ))}
               </Box>
             </Box>
             {statsMonth ? (
@@ -327,7 +428,9 @@ const PresupuestoDelMes = () => {
                     if (!stats || !statsMonth) return '—';
                     const mesStr = String(statsMonth.mes ?? '');
                     const isCurrent = statsMonth.anio === today.getFullYear() && mesStr === months[today.getMonth()];
-                    return isCurrent ? `al ${today.getDate()} de ${mesStr.toLowerCase()}` : `en ${mesStr.toLowerCase()}`;
+                    return isCurrent
+                      ? `al ${today.getDate()} de ${mesStr.toLowerCase()}`
+                      : `en ${mesStr.toLowerCase()}`;
                   })()}
                 />
               </>
@@ -337,18 +440,120 @@ const PresupuestoDelMes = () => {
                 <StatCard label="Real acumulado" value="—" valueColor="var(--accent)" delta="—" />
               </>
             )}
-            <StatCard label="Desvío" value={stats ? `${stats.desvio > 0 ? '+' : stats.desvio < 0 ? '-' : ''}${formatCurrency(Math.abs(stats.desvio))}` : '—'} delta={stats ? (<Box component="span" sx={{ color: stats.desvio <= 0 ? 'var(--success)' : 'var(--danger)', display: 'inline-flex', alignItems: 'center', gap: 0.5 }}><TrendingDownIcon sx={{ fontSize: 14, transform: stats.desvio > 0 ? 'rotate(180deg)' : 'none' }} /> {Math.abs(stats.desvioPct).toFixed(0)}% {stats.desvio <= 0 ? 'por debajo' : 'por encima'}</Box>) : '—'} />
-            <Box sx={{ px: 2, py: 0.5, borderRight: '1px solid var(--border-muted)', position: 'relative', '&:hover .sobre-tooltip, &:focus-within .sobre-tooltip': { display: 'block' } }} tabIndex={0}>
-              <Box sx={{ fontSize: 11, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.04em', mb: 0.75, display: 'flex', alignItems: 'center', gap: 0.5 }}>Sobre presupuesto <InfoOutlinedIcon sx={{ fontSize: 13, color: 'var(--text-tertiary)' }} /></Box>
-              <Box sx={{ fontSize: 18, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-display)', lineHeight: 1.15 }}>{stats ? `${stats.sobre.length} subcategorías` : '—'}</Box>
-              <Box sx={{ fontSize: 12, color: 'var(--text-tertiary)', mt: 0.75 }}>{stats ? `${stats.marginal} marginal · ${stats.levemente} levemente · ${stats.poco} por poco · ${stats.mucho} por mucho` : 'Sin mes seleccionado'}</Box>
+            <StatCard
+              label="Desvío"
+              value={
+                stats
+                  ? `${stats.desvio > 0 ? '+' : stats.desvio < 0 ? '-' : ''}${formatCurrency(Math.abs(stats.desvio))}`
+                  : '—'
+              }
+              delta={
+                stats ? (
+                  <Box
+                    component="span"
+                    sx={{
+                      color: stats.desvio <= 0 ? 'var(--success)' : 'var(--danger)',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 0.5,
+                    }}
+                  >
+                    <TrendingDownIcon sx={{ fontSize: 14, transform: stats.desvio > 0 ? 'rotate(180deg)' : 'none' }} />{' '}
+                    {Math.abs(stats.desvioPct).toFixed(0)}% {stats.desvio <= 0 ? 'por debajo' : 'por encima'}
+                  </Box>
+                ) : (
+                  '—'
+                )
+              }
+            />
+            <Box
+              sx={{
+                px: 2,
+                py: 0.5,
+                borderRight: '1px solid var(--border-muted)',
+                position: 'relative',
+                '&:hover .sobre-tooltip, &:focus-within .sobre-tooltip': { display: 'block' },
+              }}
+              tabIndex={0}
+            >
+              <Box
+                sx={{
+                  fontSize: 11,
+                  color: 'var(--text-tertiary)',
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.04em',
+                  mb: 0.75,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 0.5,
+                }}
+              >
+                Sobre presupuesto <InfoOutlinedIcon sx={{ fontSize: 13, color: 'var(--text-tertiary)' }} />
+              </Box>
+              <Box
+                sx={{
+                  fontSize: 18,
+                  fontWeight: 600,
+                  color: 'var(--text-primary)',
+                  fontFamily: 'var(--font-display)',
+                  lineHeight: 1.15,
+                }}
+              >
+                {stats ? `${stats.sobre.length} subcategorías` : '—'}
+              </Box>
+              <Box sx={{ fontSize: 12, color: 'var(--text-tertiary)', mt: 0.75 }}>
+                {stats
+                  ? `${stats.marginal} marginal · ${stats.levemente} levemente · ${stats.poco} por poco · ${stats.mucho} por mucho`
+                  : 'Sin mes seleccionado'}
+              </Box>
               {stats && stats.sobre.length > 0 ? (
-                <Box className="sobre-tooltip" sx={{ display: 'none', position: 'absolute', top: 'calc(100% + 10px)', left: 0, zIndex: 10, minWidth: 280, p: 1.25, bgcolor: 'var(--bg-overlay)', border: '1px solid var(--border-soft)', borderRadius: '6px', boxShadow: 'var(--shadow-overlay)' }}>
-                  <Box sx={{ fontSize: 12, fontWeight: 500, color: 'var(--text-primary)', mb: 1 }}>Ítems sobre presupuesto ({String(statsMonth?.mes ?? '').toLowerCase()})</Box>
+                <Box
+                  className="sobre-tooltip"
+                  sx={{
+                    display: 'none',
+                    position: 'absolute',
+                    top: 'calc(100% + 10px)',
+                    left: 0,
+                    zIndex: 10,
+                    minWidth: 280,
+                    p: 1.25,
+                    bgcolor: 'var(--bg-overlay)',
+                    border: '1px solid var(--border-soft)',
+                    borderRadius: '6px',
+                    boxShadow: 'var(--shadow-overlay)',
+                  }}
+                >
+                  <Box sx={{ fontSize: 12, fontWeight: 500, color: 'var(--text-primary)', mb: 1 }}>
+                    Ítems sobre presupuesto ({String(statsMonth?.mes ?? '').toLowerCase()})
+                  </Box>
                   {stats.sobre.map((s) => (
-                    <Box key={s.nombre} sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, py: 0.35, borderTop: '1px solid var(--border-muted)', fontSize: 12 }}>
+                    <Box
+                      key={s.nombre}
+                      sx={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        gap: 2,
+                        py: 0.35,
+                        borderTop: '1px solid var(--border-muted)',
+                        fontSize: 12,
+                      }}
+                    >
                       <span style={{ color: 'var(--text-secondary)' }}>{s.nombre}</span>
-                      <span style={{ fontFamily: 'var(--font-mono)', color: s.estado === 'muy-pasado' ? 'var(--done)' : s.estado === 'marginal' ? 'var(--text-tertiary)' : s.estado === 'levemente-pasado' ? 'var(--attention)' : 'var(--danger)' }}>+{formatCurrency(s.exceso)}</span>
+                      <span
+                        style={{
+                          fontFamily: 'var(--font-mono)',
+                          color:
+                            s.estado === 'muy-pasado'
+                              ? 'var(--done)'
+                              : s.estado === 'marginal'
+                                ? 'var(--text-tertiary)'
+                                : s.estado === 'levemente-pasado'
+                                  ? 'var(--attention)'
+                                  : 'var(--danger)',
+                        }}
+                      >
+                        +{formatCurrency(s.exceso)}
+                      </span>
                     </Box>
                   ))}
                   <Box sx={{ mt: 1, fontSize: 11, color: 'var(--text-tertiary)' }}>Exceso = real − estimado.</Box>
@@ -356,45 +561,223 @@ const PresupuestoDelMes = () => {
               ) : null}
             </Box>
             <Box sx={{ px: 2, py: 0.5, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-              <Box sx={{ position: 'relative', height: 8, bgcolor: 'var(--bg-emphasis)', borderRadius: 999, overflow: 'visible' }}>
-                <Box sx={{ width: `${Math.min(stats?.pctUsado || 0, 100)}%`, height: '100%', bgcolor: meterState === 'danger' ? 'var(--danger)' : meterState === 'warn' ? 'var(--attention)' : 'var(--accent)', borderRadius: 999 }} />
-                {stats && stats.pctMes > 0 && stats.pctMes < 100 ? <Box sx={{ position: 'absolute', left: `${stats.pctMes}%`, top: -3, bottom: -3, width: 2, bgcolor: 'var(--text-tertiary)', borderRadius: 2 }} /> : null}
+              <Box
+                sx={{
+                  position: 'relative',
+                  height: 8,
+                  bgcolor: 'var(--bg-emphasis)',
+                  borderRadius: 999,
+                  overflow: 'visible',
+                }}
+              >
+                <Box
+                  sx={{
+                    width: `${Math.min(stats?.pctUsado || 0, 100)}%`,
+                    height: '100%',
+                    bgcolor:
+                      meterState === 'danger'
+                        ? 'var(--danger)'
+                        : meterState === 'warn'
+                          ? 'var(--attention)'
+                          : 'var(--accent)',
+                    borderRadius: 999,
+                  }}
+                />
+                {stats && stats.pctMes > 0 && stats.pctMes < 100 ? (
+                  <Box
+                    sx={{
+                      position: 'absolute',
+                      left: `${stats.pctMes}%`,
+                      top: -3,
+                      bottom: -3,
+                      width: 2,
+                      bgcolor: 'var(--text-tertiary)',
+                      borderRadius: 2,
+                    }}
+                  />
+                ) : null}
               </Box>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1, fontSize: 11, color: 'var(--text-tertiary)', gap: 1 }}>
-                <span>{stats ? `${Math.round(stats.pctUsado)}% del presupuesto usado · ${Math.round(stats.pctMes)}% del mes transcurrido` : 'Sin mes seleccionado'}</span>
+              <Box
+                sx={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  mt: 1,
+                  fontSize: 11,
+                  color: 'var(--text-tertiary)',
+                  gap: 1,
+                }}
+              >
+                <span>
+                  {stats
+                    ? `${Math.round(stats.pctUsado)}% del presupuesto usado · ${Math.round(stats.pctMes)}% del mes transcurrido`
+                    : 'Sin mes seleccionado'}
+                </span>
                 <span style={{ color: 'var(--text-secondary)' }}>{stats ? `${Math.round(stats.pctUsado)}%` : '—'}</span>
               </Box>
             </Box>
           </Box>
 
-          <Box sx={{ px: 'var(--gutter)', py: 1.25, display: 'flex', alignItems: 'center', gap: 1.25, borderBottom: '1px solid var(--border-soft)', flexWrap: 'wrap' }}>
+          <Box
+            sx={{
+              px: 'var(--gutter)',
+              py: 1.25,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 1.25,
+              borderBottom: '1px solid var(--border-soft)',
+              flexWrap: 'wrap',
+            }}
+          >
             <Box sx={{ position: 'relative' }} ref={filtersRef}>
-              <Box component="button" type="button" onClick={() => setFiltersOpen((v) => !v)} sx={{ ...actionBtnSx(false, false), height: 30 }}>
-                <TuneIcon sx={{ fontSize: 15 }} /> Filtros{activeFilterCount > 0 ? <Box component="span" sx={{ bgcolor: 'var(--accent-soft)', color: 'var(--accent)', px: 0.75, borderRadius: '999px', fontSize: 11 }}>{activeFilterCount}</Box> : null}
+              <Box
+                component="button"
+                type="button"
+                onClick={() => setFiltersOpen((v) => !v)}
+                sx={{ ...actionBtnSx(false, false), height: 30 }}
+              >
+                <TuneIcon sx={{ fontSize: 15 }} /> Filtros
+                {activeFilterCount > 0 ? (
+                  <Box
+                    component="span"
+                    sx={{
+                      bgcolor: 'var(--accent-soft)',
+                      color: 'var(--accent)',
+                      px: 0.75,
+                      borderRadius: '999px',
+                      fontSize: 11,
+                    }}
+                  >
+                    {activeFilterCount}
+                  </Box>
+                ) : null}
                 <ExpandMoreIcon sx={{ fontSize: 16, color: 'var(--text-tertiary)' }} />
               </Box>
               {filtersOpen ? (
-                <Box sx={{ position: 'absolute', top: 'calc(100% + 6px)', left: 0, zIndex: 1500, minWidth: 300, bgcolor: 'var(--bg-overlay)', border: '1px solid var(--border-soft)', borderRadius: '8px', boxShadow: 'var(--shadow-overlay)' }}>
-                  <Box sx={{ px: 1.5, py: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border-muted)' }}>
+                <Box
+                  sx={{
+                    position: 'absolute',
+                    top: 'calc(100% + 6px)',
+                    left: 0,
+                    zIndex: 1500,
+                    minWidth: 300,
+                    bgcolor: 'var(--bg-overlay)',
+                    border: '1px solid var(--border-soft)',
+                    borderRadius: '8px',
+                    boxShadow: 'var(--shadow-overlay)',
+                  }}
+                >
+                  <Box
+                    sx={{
+                      px: 1.5,
+                      py: 1,
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      borderBottom: '1px solid var(--border-muted)',
+                    }}
+                  >
                     <Box sx={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>Filtros</Box>
-                    <Box component="button" type="button" onClick={() => setFilters({ vista: 'ambos', estados: [], texto: '' })} sx={{ background: 'none', border: 'none', color: 'var(--text-secondary)', fontSize: 12, cursor: 'pointer' }}>Restablecer</Box>
+                    <Box
+                      component="button"
+                      type="button"
+                      onClick={() => setFilters({ vista: 'ambos', estados: [], texto: '' })}
+                      sx={{
+                        background: 'none',
+                        border: 'none',
+                        color: 'var(--text-secondary)',
+                        fontSize: 12,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Restablecer
+                    </Box>
                   </Box>
                   <Box sx={{ p: 1.5, borderBottom: '1px solid var(--border-muted)' }}>
-                    <Box sx={{ fontSize: 11, fontWeight: 500, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--text-tertiary)', mb: 1 }}>Mostrar</Box>
+                    <Box
+                      sx={{
+                        fontSize: 11,
+                        fontWeight: 500,
+                        letterSpacing: '0.04em',
+                        textTransform: 'uppercase',
+                        color: 'var(--text-tertiary)',
+                        mb: 1,
+                      }}
+                    >
+                      Mostrar
+                    </Box>
                     {(['ambos', 'estimado', 'real'] as const).map((v) => (
-                      <Box key={v} component="label" sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: 12.5, color: 'var(--text-secondary)', py: 0.35, cursor: 'pointer' }}>
-                        <input type="radio" name="vista-presupuesto" checked={filters.vista === v} onChange={() => setFilters((f) => ({ ...f, vista: v }))} />
+                      <Box
+                        key={v}
+                        component="label"
+                        sx={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 1,
+                          fontSize: 12.5,
+                          color: 'var(--text-secondary)',
+                          py: 0.35,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <input
+                          type="radio"
+                          name="vista-presupuesto"
+                          checked={filters.vista === v}
+                          onChange={() => setFilters((f) => ({ ...f, vista: v }))}
+                        />
                         {v === 'ambos' ? 'Estimado y real' : v === 'estimado' ? 'Solo estimado' : 'Solo real'}
                       </Box>
                     ))}
                   </Box>
                   <Box sx={{ p: 1.5 }}>
-                    <Box sx={{ fontSize: 11, fontWeight: 500, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--text-tertiary)', mb: 1 }}>Estado vs. presupuesto</Box>
-                    {(['marginal', 'dentro', 'cerca', 'levemente-pasado', 'pasado', 'muy-pasado'] as EstadoPresupuesto[]).map((e) => (
-                      <Box key={e} component="label" sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: 12.5, color: 'var(--text-secondary)', py: 0.35, cursor: 'pointer' }}>
+                    <Box
+                      sx={{
+                        fontSize: 11,
+                        fontWeight: 500,
+                        letterSpacing: '0.04em',
+                        textTransform: 'uppercase',
+                        color: 'var(--text-tertiary)',
+                        mb: 1,
+                      }}
+                    >
+                      Estado vs. presupuesto
+                    </Box>
+                    {(
+                      ['marginal', 'dentro', 'cerca', 'levemente-pasado', 'pasado', 'muy-pasado'] as EstadoPresupuesto[]
+                    ).map((e) => (
+                      <Box
+                        key={e}
+                        component="label"
+                        sx={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 1,
+                          fontSize: 12.5,
+                          color: 'var(--text-secondary)',
+                          py: 0.35,
+                          cursor: 'pointer',
+                        }}
+                      >
                         <input type="checkbox" checked={filters.estados.includes(e)} onChange={() => toggleEstado(e)} />
-                        <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75, px: 0.75, py: '1px', borderRadius: '999px', border: '1px solid var(--border-soft)', color: estadoColor[e], fontSize: 11 }}>
-                          <Box component="span" sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: 'currentColor' }} />{estadoLabel[e]}
+                        <Box
+                          component="span"
+                          sx={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 0.75,
+                            px: 0.75,
+                            py: '1px',
+                            borderRadius: '999px',
+                            border: '1px solid var(--border-soft)',
+                            color: estadoColor[e],
+                            fontSize: 11,
+                          }}
+                        >
+                          <Box
+                            component="span"
+                            sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: 'currentColor' }}
+                          />
+                          {estadoLabel[e]}
                         </Box>
                       </Box>
                     ))}
@@ -403,28 +786,93 @@ const PresupuestoDelMes = () => {
               ) : null}
             </Box>
 
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, height: 30, px: 1, border: '1px solid var(--border-soft)', borderRadius: '6px', bgcolor: 'var(--bg-inset)', minWidth: 260 }}>
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 1,
+                height: 30,
+                px: 1,
+                border: '1px solid var(--border-soft)',
+                borderRadius: '6px',
+                bgcolor: 'var(--bg-inset)',
+                minWidth: 260,
+              }}
+            >
               <FilterAltOutlinedIcon sx={{ fontSize: 15, color: 'var(--text-tertiary)' }} />
-              <input value={filters.texto} onChange={(e) => setFilters((f) => ({ ...f, texto: e.target.value }))} placeholder="Filtrar categoría o subcategoría…" style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', color: 'var(--text-primary)', fontSize: 12, fontFamily: 'var(--font-body)' }} />
+              <input
+                value={filters.texto}
+                onChange={(e) => setFilters((f) => ({ ...f, texto: e.target.value }))}
+                placeholder="Filtrar categoría o subcategoría…"
+                style={{
+                  flex: 1,
+                  border: 'none',
+                  outline: 'none',
+                  background: 'transparent',
+                  color: 'var(--text-primary)',
+                  fontSize: 12,
+                  fontFamily: 'var(--font-body)',
+                }}
+              />
             </Box>
 
             <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-              <Box component="button" type="button" onClick={onDescartar} disabled={cambiosPendientes === 0} sx={actionBtnSx(false, cambiosPendientes === 0)}>
+              <Box
+                component="button"
+                type="button"
+                onClick={onDescartar}
+                disabled={cambiosPendientes === 0}
+                sx={actionBtnSx(false, cambiosPendientes === 0)}
+              >
                 <UndoIcon sx={{ fontSize: 16 }} /> Descartar
               </Box>
-              <Box component="button" type="button" onClick={onGuardar} disabled={cambiosPendientes === 0 || !!gridActions?.isSaving} sx={actionBtnSx(true, cambiosPendientes === 0 || !!gridActions?.isSaving)}>
-                <SaveIcon sx={{ fontSize: 16 }} /> Guardar cambios{cambiosPendientes > 0 ? <Box component="span" sx={{ ml: 0.5, bgcolor: 'rgba(255,255,255,0.2)', px: 0.75, borderRadius: '999px', fontSize: 11 }}>{cambiosPendientes}</Box> : null}
+              <Box
+                component="button"
+                type="button"
+                onClick={onGuardar}
+                disabled={cambiosPendientes === 0 || !!gridActions?.isSaving}
+                sx={actionBtnSx(true, cambiosPendientes === 0 || !!gridActions?.isSaving)}
+              >
+                <SaveIcon sx={{ fontSize: 16 }} /> Guardar cambios
+                {cambiosPendientes > 0 ? (
+                  <Box
+                    component="span"
+                    sx={{ ml: 0.5, bgcolor: 'rgba(255,255,255,0.2)', px: 0.75, borderRadius: '999px', fontSize: 11 }}
+                  >
+                    {cambiosPendientes}
+                  </Box>
+                ) : null}
               </Box>
             </Box>
 
             <Box sx={{ flex: 1 }} />
             <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
-              {(['dentro', 'cerca', 'marginal', 'levemente-pasado', 'pasado', 'muy-pasado'] as EstadoPresupuesto[]).map((e) => (
-                <Box key={e} component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75, height: 22, px: 1, borderRadius: '999px', border: '1px solid var(--border-soft)', color: estadoColor[e], fontSize: 11, whiteSpace: 'nowrap' }}>
-                  <Box component="span" sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: 'currentColor', flexShrink: 0 }} />
-                  {estadoLabel[e]}
-                </Box>
-              ))}
+              {(['dentro', 'cerca', 'marginal', 'levemente-pasado', 'pasado', 'muy-pasado'] as EstadoPresupuesto[]).map(
+                (e) => (
+                  <Box
+                    key={e}
+                    component="span"
+                    sx={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 0.75,
+                      height: 22,
+                      px: 1,
+                      borderRadius: '999px',
+                      border: '1px solid var(--border-soft)',
+                      color: estadoColor[e],
+                      fontSize: 11,
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    <Box
+                      component="span"
+                      sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: 'currentColor', flexShrink: 0 }}
+                    />
+                    {estadoLabel[e]}
+                  </Box>
+                ),
+              )}
             </Box>
           </Box>
 
@@ -445,18 +893,77 @@ const PresupuestoDelMes = () => {
             />
           </Box>
 
-          <Box sx={{ px: 'var(--gutter)', py: 1.25, display: 'flex', justifyContent: 'space-between', gap: 2, fontSize: 12, color: 'var(--text-tertiary)', borderTop: '1px solid var(--border-soft)' }}>
-            <span>{rowsActuales.filter((r) => !r.dbId?.startsWith('categoria')).length} subcategorías · {!incluirInactivos ? 'inactivas ocultas' : 'incluye inactivas'} · estimado arriba, real abajo · doble clic en una celda para editar</span>
-            <span>Suma total <Box component="span" sx={{ fontFamily: 'var(--font-mono)', color: 'var(--text-primary)' }}>{formatCurrency(totalSuma)}</Box></span>
+          <Box
+            sx={{
+              px: 'var(--gutter)',
+              py: 1.25,
+              display: 'flex',
+              justifyContent: 'space-between',
+              gap: 2,
+              fontSize: 12,
+              color: 'var(--text-tertiary)',
+              borderTop: '1px solid var(--border-soft)',
+            }}
+          >
+            <span>
+              {rowsActuales.length} subcategorías · {!incluirInactivos ? 'inactivas ocultas' : 'incluye inactivas'} ·
+              estimado arriba, real abajo · doble clic en una celda para editar
+            </span>
+            <span>
+              Suma total{' '}
+              <Box component="span" sx={{ fontFamily: 'var(--font-mono)', color: 'var(--text-primary)' }}>
+                {formatCurrency(totalSuma)}
+              </Box>
+            </span>
           </Box>
         </>
       ) : null}
 
       {toast.open ? (
-        <Box role="status" sx={{ position: 'fixed', right: 20, bottom: 20, zIndex: 1300, display: 'flex', alignItems: 'center', gap: 1, px: 1.5, py: 1.25, bgcolor: 'var(--bg-overlay)', border: '1px solid var(--border-soft)', borderLeft: '3px solid var(--success)', borderRadius: '8px', boxShadow: 'var(--shadow-overlay)', minWidth: 280 }}>
+        <Box
+          role="status"
+          sx={{
+            position: 'fixed',
+            right: 20,
+            bottom: 20,
+            zIndex: 1300,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1,
+            px: 1.5,
+            py: 1.25,
+            bgcolor: 'var(--bg-overlay)',
+            border: '1px solid var(--border-soft)',
+            borderLeft: '3px solid var(--success)',
+            borderRadius: '8px',
+            boxShadow: 'var(--shadow-overlay)',
+            minWidth: 280,
+          }}
+        >
           <CheckCircleOutlineIcon sx={{ fontSize: 18, color: 'var(--success)' }} />
-          <Box sx={{ fontSize: 13, color: 'var(--text-primary)' }}>{toast.msg}{toast.sub ? <Box component="span" sx={{ color: 'var(--text-tertiary)', fontSize: 12, ml: 0.75 }}>{toast.sub}</Box> : null}</Box>
-          <Box component="button" type="button" onClick={() => setToast((t) => ({ ...t, open: false }))} sx={{ ml: 'auto', background: 'none', border: 'none', color: 'var(--text-tertiary)', cursor: 'pointer', display: 'flex' }}><CloseIcon sx={{ fontSize: 16 }} /></Box>
+          <Box sx={{ fontSize: 13, color: 'var(--text-primary)' }}>
+            {toast.msg}
+            {toast.sub ? (
+              <Box component="span" sx={{ color: 'var(--text-tertiary)', fontSize: 12, ml: 0.75 }}>
+                {toast.sub}
+              </Box>
+            ) : null}
+          </Box>
+          <Box
+            component="button"
+            type="button"
+            onClick={() => setToast((t) => ({ ...t, open: false }))}
+            sx={{
+              ml: 'auto',
+              background: 'none',
+              border: 'none',
+              color: 'var(--text-tertiary)',
+              cursor: 'pointer',
+              display: 'flex',
+            }}
+          >
+            <CloseIcon sx={{ fontSize: 16 }} />
+          </Box>
         </Box>
       ) : null}
 
