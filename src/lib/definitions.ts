@@ -1307,6 +1307,7 @@ export type GastoEstimadoAnual = {
   id: string;
   dbId: string | null;
   categoriaId?: string;
+  categoriaNombre?: string;
   descripcion: string;
   activo: boolean;
   Enero?: GastoEstimadoItemDelMes;

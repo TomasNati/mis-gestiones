@@ -34,7 +34,6 @@ import {
 } from './tables';
 import { eq, and, desc, between, asc, isNotNull, inArray } from 'drizzle-orm';
 import {
-  generateUUID,
   obtenerCategoriaUIMovimiento,
   transformCurrencyToNumber,
   obtenerDiasEnElMes,
@@ -480,21 +479,13 @@ export const obtenerGastosEstimadosPorAnio = async (
     );
 
     for (const gastoDB of dbGastosEstimados) {
-      if (!resultado.find((gasto) => gasto.id === gastoDB.categoriaId)) {
-        resultado.push({
-          id: gastoDB.categoriaId,
-          dbId: `categoria-${generateUUID()}`,
-          descripcion: `${gastoDB.categoriaNombre} - Total mensual`,
-          activo: gastoDB.activo,
-        });
-      }
-
       if (!resultado.find((gasto) => gasto.id === gastoDB.subCategoriaId)) {
         resultado.push({
           id: gastoDB.subCategoriaId,
           dbId: gastoDB.id,
           categoriaId: gastoDB.categoriaId,
-          descripcion: `-------------  ${gastoDB.subCategoriaNombre}`,
+          categoriaNombre: gastoDB.categoriaNombre,
+          descripcion: gastoDB.subCategoriaNombre,
           activo: gastoDB.activo,
         });
       }
@@ -509,20 +500,8 @@ export const obtenerGastosEstimadosPorAnio = async (
         const mesIndex = currentDate.getMonth();
         const mes = months[mesIndex];
 
-        const totalEstimado = obtenerTotales(
-          anio,
-          mesIndex,
-          fila.dbId?.startsWith('categoria-') || false,
-          fila.id,
-          dbGastosEstimados,
-        );
-        const totalReal = obtenerTotales(
-          anio,
-          mesIndex,
-          fila.dbId?.startsWith('categoria-') || false,
-          fila.id,
-          dbGastosReales,
-        );
+        const totalEstimado = obtenerTotales(anio, mesIndex, false, fila.id, dbGastosEstimados);
+        const totalReal = obtenerTotales(anio, mesIndex, false, fila.id, dbGastosReales);
         fila[mes] = {
           estimado: totalEstimado.totalMes,
           real: totalReal.totalMes,
