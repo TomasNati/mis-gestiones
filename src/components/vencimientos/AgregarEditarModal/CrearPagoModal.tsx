@@ -3,6 +3,7 @@ import {
   Button,
   CircularProgress,
   Dialog,
+  DialogActions,
   DialogContent,
   DialogTitle,
   IconButton,
@@ -11,7 +12,6 @@ import {
 import LocalAtmIcon from '@mui/icons-material/LocalAtm';
 import CreditCardIcon from '@mui/icons-material/CreditCard';
 import AccountBalanceIcon from '@mui/icons-material/AccountBalance';
-import { styles } from './AgregarEditarModal.styles';
 import { useState } from 'react';
 import { DatePicker } from '@mui/x-date-pickers';
 import dayjs from 'dayjs';
@@ -81,10 +81,10 @@ export const CrearPagoModal = ({
   };
 
   return (
-    <Dialog open={open} onClose={onClose}>
+    <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
       <DialogTitle>Crear movimiento de pago</DialogTitle>
-      <DialogContent sx={{ width: 340 }}>
-        <Box display="flex" flexDirection="column" gap={1.5} paddingTop="5px">
+      <DialogContent>
+        <Box display="flex" flexDirection="column" gap={1.5}>
           <TextField
             label="Tipo"
             value={tipoNombre}
@@ -96,7 +96,6 @@ export const CrearPagoModal = ({
             value={fecha}
             onChange={(date) => setFecha(date)}
             slotProps={{ textField: { fullWidth: true } }}
-            sx={styles.datePicker}
             format="DD/MM/YYYY"
           />
           <TextField
@@ -140,20 +139,21 @@ export const CrearPagoModal = ({
           )}
         </Box>
       </DialogContent>
-      <Box display="flex" justifyContent="center" sx={styles.buttonBar} gap={2}>
+      <DialogActions>
+        <Button onClick={onClose} color="inherit" sx={{ textTransform: 'none' }}>
+          Cancelar
+        </Button>
         <Button
           onClick={handleCrear}
           color="primary"
           variant="contained"
           disabled={loading}
           startIcon={loading ? <CircularProgress size={16} /> : undefined}
+          sx={{ textTransform: 'none' }}
         >
           Crear
         </Button>
-        <Button onClick={onClose} color="secondary">
-          Cancelar
-        </Button>
-      </Box>
+      </DialogActions>
     </Dialog>
   );
 };

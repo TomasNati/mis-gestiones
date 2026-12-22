@@ -1,6 +1,7 @@
-import { Box, Button, Dialog, DialogContent, DialogTitle } from '@mui/material';
-import { styles } from './CopiarModal.styles';
+'use client';
+
 import { useState } from 'react';
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography } from '@mui/material';
 import { DatePicker } from '@mui/x-date-pickers';
 import dayjs from 'dayjs';
 
@@ -8,10 +9,14 @@ interface CopiarModalProps {
   open: boolean;
   onCopiar: (fecha: Date) => void;
   onClose: () => void;
+  fechaInicial?: Date | null;
+  cantidad?: number;
 }
 
-export const CopiarModal = ({ onCopiar, onClose, open }: CopiarModalProps) => {
-  const [fechaDeCopiado, setFechaDeCopiado] = useState<dayjs.Dayjs | null>(dayjs().add(1, 'month'));
+export const CopiarModal = ({ onCopiar, onClose, open, fechaInicial, cantidad }: CopiarModalProps) => {
+  const [fechaDeCopiado, setFechaDeCopiado] = useState<dayjs.Dayjs | null>(
+    dayjs(fechaInicial ?? dayjs().add(1, 'month').toDate()),
+  );
 
   const handleCopiar = () => {
     if (fechaDeCopiado) {
@@ -26,26 +31,43 @@ export const CopiarModal = ({ onCopiar, onClose, open }: CopiarModalProps) => {
   };
 
   return (
-    <Dialog onClose={(_, reason) => handleClose(reason)} open={open}>
-      <DialogTitle>Agregar vencimiento</DialogTitle>
-      <DialogContent sx={{ width: 380 }}>
+    <Dialog onClose={(_, reason) => handleClose(reason)} open={open} maxWidth="xs" fullWidth>
+      <DialogTitle>
+        Copiar vencimientos
+        {cantidad !== undefined ? (
+          <Typography sx={{ fontSize: 12, fontWeight: 400, color: 'var(--text-tertiary)', mt: 0.35 }}>
+            Se copian {cantidad} vencimiento{cantidad === 1 ? '' : 's'}
+          </Typography>
+        ) : null}
+      </DialogTitle>
+      <DialogContent sx={{ pt: '16px !important' }}>
+        <Typography sx={{ fontSize: 13, color: 'var(--text-secondary)', mb: 2, lineHeight: 1.5 }}>
+          Se van a copiar los vencimientos seleccionados al mes que elijas. La fecha y el estado de pago no se copian.
+        </Typography>
         <DatePicker
-          label="Fecha de copiado"
-          value={dayjs.utc(fechaDeCopiado)}
+          label="Mes de destino"
+          value={fechaDeCopiado}
           onChange={(date) => setFechaDeCopiado(date)}
-          slotProps={{ textField: { fullWidth: true } }}
-          sx={styles.datePicker}
-          format="DD/MM/YYYY"
+          views={['year', 'month']}
+          openTo="month"
+          format="MM/YYYY"
+          slotProps={{ textField: { fullWidth: true, size: 'small' } }}
         />
+        <Typography sx={{ fontSize: 12, color: 'var(--text-tertiary)', mt: 1.25 }}>
+          Solo se elige mes y año: se conserva el día de cada vencimiento.
+        </Typography>
+        <Box sx={{ mt: 1.75, px: 1.25, py: 1, borderRadius: 'var(--radius)', backgroundColor: 'var(--bg-inset)', border: '1px solid var(--border-muted)', fontSize: 12, color: 'var(--text-secondary)' }}>
+          Los montos se copian sin ajustar; revisalos después.
+        </Box>
       </DialogContent>
-      <Box display="flex" justifyContent="center" sx={styles.buttonBar} gap={2}>
-        <Button onClick={handleCopiar} color="primary" variant="contained">
-          Copiar
-        </Button>
-        <Button onClick={() => handleClose('')} color="secondary">
+      <DialogActions>
+        <Button onClick={() => handleClose('')} color="inherit" sx={{ textTransform: 'none' }}>
           Cancelar
         </Button>
-      </Box>
+        <Button onClick={handleCopiar} color="primary" variant="contained" disabled={!fechaDeCopiado} sx={{ textTransform: 'none' }}>
+          Copiar{cantidad ? ` ${cantidad} vencimiento${cantidad === 1 ? '' : 's'}` : ''}
+        </Button>
+      </DialogActions>
     </Dialog>
   );
 };

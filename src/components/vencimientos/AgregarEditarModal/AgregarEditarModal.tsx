@@ -2,13 +2,13 @@ import {
   Autocomplete,
   Box,
   Button,
-  Checkbox,
   CircularProgress,
   Dialog,
   DialogContent,
   DialogTitle,
   FormControlLabel,
   IconButton,
+  Switch,
   TextField,
   Tooltip,
   Typography,
@@ -311,55 +311,101 @@ export const AgregarEditarModal = ({
     }
   };
 
+  const esEdicion = Boolean(vencimiento?.id);
+
+  const modalFieldSx = {
+    '& .MuiFormLabel-root': { fontSize: 12.5, color: 'var(--text-tertiary)' },
+    '& .MuiFormLabel-root.Mui-focused': { color: 'var(--accent)' },
+    '& .MuiInputBase-root': { fontSize: 13.5, backgroundColor: 'var(--bg-inset)' },
+    '& .MuiOutlinedInput-notchedOutline': { borderColor: 'var(--border-soft)' },
+  };
+
   return (
-    <Dialog onClose={(_, reason) => handleClose(reason)} open={open}>
+    <Dialog onClose={(_, reason) => handleClose(reason)} open={open} maxWidth="sm" fullWidth>
       <Box position="relative">
-        <DialogTitle>Agregar vencimiento</DialogTitle>
-        <DialogContent sx={{ width: 420 }}>
-          <Box display="flex" flexDirection="column" gap={1.5} maxWidth={350} paddingTop={'5px'}>
-            <DatePicker
-              label="Fecha"
-              value={dayjs.utc(form.fecha)}
-              onChange={(date) => handleChangeSimple('fecha', date)}
-              slotProps={{ textField: { fullWidth: true } }}
-              sx={styles.datePicker}
-              format="DD/MM/YYYY"
-            />
+        <DialogTitle>
+          {esEdicion ? 'Editar vencimiento' : 'Agregar vencimiento'}
+          <Typography sx={{ fontSize: 12, fontWeight: 400, color: 'var(--text-tertiary)', mt: 0.35 }}>
+            Se puede vincular con un movimiento de pago más adelante
+          </Typography>
+        </DialogTitle>
+        <DialogContent>
+          <Box display="flex" flexDirection="column" gap={1.75}>
+            <Box display="flex" gap={1.5} alignItems="center">
+              <DatePicker
+                label="Fecha *"
+                value={dayjs.utc(form.fecha)}
+                onChange={(date) => handleChangeSimple('fecha', date)}
+                slotProps={{ textField: { fullWidth: true, size: 'small', sx: modalFieldSx } }}
+                format="DD/MM/YYYY"
+              />
+              <FormControlLabel
+                control={<Switch checked={form.fechaConfirmada} onChange={(e) => handleChangeSimple('fechaConfirmada', e.target.checked)} />}
+                label="Fecha confirmada"
+                sx={{ whiteSpace: 'nowrap', '& .MuiFormControlLabel-label': { fontSize: 12.5, color: 'var(--text-secondary)' } }}
+              />
+            </Box>
             <Autocomplete
               options={tiposDeVencimiento}
               getOptionLabel={(option: Subcategoria) => option.nombre}
               value={form.tipo}
-              renderInput={(params) => <TextField {...params} label="Tipo" />}
+              renderInput={(params) => <TextField {...params} label="Tipo *" size="small" sx={modalFieldSx} />}
               onChange={(_, value) => handleTipoChanged(value)}
               getOptionKey={(option: Subcategoria) => option.id}
-              size="small"
             />
-            <Box display="flex" gap={0.5} alignItems="center">
+            <Box display="flex" gap={1.5} alignItems="center">
+              <TextField
+                label="Monto *"
+                type="number"
+                value={form.monto}
+                onChange={(e) => handleChangeSimple('monto', e.target.value)}
+                fullWidth
+                size="small"
+                sx={modalFieldSx}
+              />
+              <FormControlLabel
+                control={<Switch checked={form.anual} onChange={(e) => handleChangeSimple('anual', e.target.checked)} />}
+                label="Anual"
+                sx={{ whiteSpace: 'nowrap', '& .MuiFormControlLabel-label': { fontSize: 12.5, color: 'var(--text-secondary)' } }}
+              />
+            </Box>
+            <Box display="flex" gap={0.75} alignItems="center">
               <Autocomplete
                 options={posiblesPagos}
                 getOptionLabel={(option: MovimientoDeVencimiento) =>
                   `${formatDate(option.fecha, false, { timeZone: 'UTC' })} - $${option.monto}`
                 }
                 value={posiblesPagos.find((pago) => pago.id === form.pagoId) || null}
-                renderInput={(params) => <TextField {...params} label="Pago relacionado" />}
+                renderInput={(params) => <TextField {...params} label="Pago relacionado" size="small" sx={modalFieldSx} />}
                 onChange={(_, value) => handlePagoChanged(value)}
                 getOptionKey={(option: MovimientoDeVencimiento) => option.id}
-                size="small"
                 sx={{ flex: 1 }}
               />
               <Tooltip title={canCrearPago ? 'Crear movimiento de pago' : 'Completar tipo y monto primero'}>
                 <span>
-                  <IconButton
-                    color="primary"
+                  <Button
+                    variant="outlined"
+                    startIcon={<AddCircleOutlineIcon sx={{ fontSize: 16 }} />}
                     onClick={() => setShowCrearPago(true)}
                     disabled={!canCrearPago}
                     size="small"
+                    sx={{ whiteSpace: 'nowrap', textTransform: 'none', borderColor: 'var(--border-soft)', color: 'var(--text-secondary)' }}
                   >
-                    <AddCircleOutlineIcon />
-                  </IconButton>
+                    Crear movimiento de pago
+                  </Button>
                 </span>
               </Tooltip>
             </Box>
+            <TextField
+              label="Comentarios"
+              fullWidth
+              multiline
+              rows={2}
+              value={form.comentarios || ''}
+              onChange={(e) => handleChangeSimple('comentarios', e.target.value)}
+              size="small"
+              sx={modalFieldSx}
+            />
             <ComprobantesSection
               comprobantes={comprobantes}
               prefijo={prefijo}
@@ -391,51 +437,32 @@ export const AgregarEditarModal = ({
                 onPagoCreado={handlePagoCreado}
               />
             )}
-            <TextField
-              label="Monto"
-              type="number"
-              value={form.monto}
-              onChange={(e) => handleChangeSimple('monto', e.target.value)}
-              fullWidth
-              size="small"
-            />
-            <FormControlLabel
-              control={
-                <Checkbox checked={form.anual} onChange={(e) => handleChangeSimple('anual', e.target.checked)} />
-              }
-              label="Anual"
-            />
-            <FormControlLabel
-              control={
-                <Checkbox
-                  checked={form.fechaConfirmada}
-                  onChange={(e) => handleChangeSimple('fechaConfirmada', e.target.checked)}
-                />
-              }
-              label="Fecha Confirmada"
-            />
-            <TextField
-              label="Comentarios"
-              fullWidth
-              multiline
-              rows={3}
-              value={form.comentarios || ''}
-              onChange={(e) => handleChangeSimple('comentarios', e.target.value)}
-              variant="outlined"
-            />
           </Box>
         </DialogContent>
-        <Box display="flex" justifyContent="center" sx={styles.buttonBar} gap={2}>
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1,
+            px: 2,
+            py: 1.5,
+            borderTop: '1px solid var(--border-soft)',
+          }}
+        >
+          <Typography sx={{ fontSize: 12, color: 'var(--text-tertiary)', flex: 1 }}>
+            Sin pago vinculado queda como pendiente
+          </Typography>
+          <Button onClick={() => handleClose('')} color="inherit" disabled={Boolean(faseGuardado)} sx={{ textTransform: 'none' }}>
+            Cancelar
+          </Button>
           <Button
             onClick={handleGuardar}
             color="primary"
             variant="contained"
             disabled={errors.length > 0 || duplicados.length > 0 || Boolean(faseGuardado)}
+            sx={{ textTransform: 'none' }}
           >
             Guardar
-          </Button>
-          <Button onClick={() => handleClose('')} color="secondary" disabled={Boolean(faseGuardado)}>
-            Cancelar
           </Button>
         </Box>
         {faseGuardado ? (

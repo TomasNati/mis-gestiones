@@ -44,7 +44,7 @@ export interface StatStack {
 }
 
 export interface StatItem {
-  label: ReactNode;
+  label?: ReactNode;
   /** Opcional: un stat compuesto (p. ej. `stack`) puede no tener cifra principal. */
   value?: ReactNode;
   tone?: StatValueTone;
@@ -116,7 +116,7 @@ const StatsCluster = ({ items, pt, pb }: StatsClusterProps) => {
               ...(wide && styles.statWide),
             }}
           >
-            <Box sx={styles.label}>{label}</Box>
+            {label !== undefined && <Box sx={styles.label}>{label}</Box>}
 
             {value !== undefined && (
               <Typography sx={{ ...styles.value, ...(tone && tone !== 'default' && valueToneSx[tone]) }}>

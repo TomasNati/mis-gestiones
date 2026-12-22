@@ -92,7 +92,7 @@ export const ComprobantesSection = ({
       slotProps={{ heading: { sx: { all: 'inherit', border: 0, px: 1 } } }}
     >
       <AccordionSummary expandIcon={<ExpandMoreIcon />} aria-controls="comprobantes-content" id="comprobantes-header">
-        <Typography variant="body2" color="text.primary">
+        <Typography sx={{ fontSize: 13, color: 'var(--text-primary)' }}>
           Comprobantes de pago ({cantidadComprobantes}/{MAX_COMPROBANTES})
         </Typography>
       </AccordionSummary>
@@ -192,7 +192,7 @@ export const ComprobantesCargadosSection = ({
         aria-controls="comprobantes-cargados-content"
         id="comprobantes-cargados-header"
       >
-        <Typography variant="body2" color="text.primary">
+        <Typography sx={{ fontSize: 13, color: 'var(--text-primary)' }}>
           Comprobantes cargados ({comprobantes.length})
         </Typography>
       </AccordionSummary>
