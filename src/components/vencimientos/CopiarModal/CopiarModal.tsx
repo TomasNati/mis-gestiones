@@ -31,7 +31,12 @@ export const CopiarModal = ({ onCopiar, onClose, open, fechaInicial, cantidad }:
   };
 
   return (
-    <Dialog onClose={(_, reason) => handleClose(reason)} open={open} maxWidth="xs" fullWidth>
+    <Dialog
+      onClose={(_, reason) => handleClose(reason)}
+      open={open}
+      maxWidth={false}
+      PaperProps={{ sx: { width: 300, maxWidth: 'calc(100% - 32px)' } }}
+    >
       <DialogTitle>
         Copiar vencimientos
         {cantidad !== undefined ? (
@@ -41,9 +46,6 @@ export const CopiarModal = ({ onCopiar, onClose, open, fechaInicial, cantidad }:
         ) : null}
       </DialogTitle>
       <DialogContent sx={{ pt: '16px !important' }}>
-        <Typography sx={{ fontSize: 13, color: 'var(--text-secondary)', mb: 2, lineHeight: 1.5 }}>
-          Se van a copiar los vencimientos seleccionados al mes que elijas. La fecha y el estado de pago no se copian.
-        </Typography>
         <DatePicker
           label="Mes de destino"
           value={fechaDeCopiado}
@@ -53,12 +55,6 @@ export const CopiarModal = ({ onCopiar, onClose, open, fechaInicial, cantidad }:
           format="MM/YYYY"
           slotProps={{ textField: { fullWidth: true, size: 'small' } }}
         />
-        <Typography sx={{ fontSize: 12, color: 'var(--text-tertiary)', mt: 1.25 }}>
-          Solo se elige mes y año: se conserva el día de cada vencimiento.
-        </Typography>
-        <Box sx={{ mt: 1.75, px: 1.25, py: 1, borderRadius: 'var(--radius)', backgroundColor: 'var(--bg-inset)', border: '1px solid var(--border-muted)', fontSize: 12, color: 'var(--text-secondary)' }}>
-          Los montos se copian sin ajustar; revisalos después.
-        </Box>
       </DialogContent>
       <DialogActions>
         <Button onClick={() => handleClose('')} color="inherit" sx={{ textTransform: 'none' }}>

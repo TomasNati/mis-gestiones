@@ -412,6 +412,8 @@ export const VencimientosGrilla = ({
     enablePagination: true,
     enableGlobalFilter: false,
     enableColumnPinning: true,
+    enableHiding: false,
+    enableToolbarInternalActions: false,
     initialState: {
       pagination: { pageIndex: 0, pageSize: 50 },
       density: 'compact',
