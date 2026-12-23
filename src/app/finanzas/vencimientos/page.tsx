@@ -371,6 +371,21 @@ const Vencimientos = () => {
     setIsLoading(false);
   };
 
+  const fechaInicialNuevoVencimiento = useMemo(() => {
+    const desde = buscarVencimientoPayload.desde;
+    const hasta = buscarVencimientoPayload.hasta;
+    if (!desde) return null;
+
+    const hoy = new Date();
+    const mismoMesQueHoy = (fecha: Date) =>
+      fecha.getUTCFullYear() === hoy.getUTCFullYear() && fecha.getUTCMonth() === hoy.getUTCMonth();
+
+    const esMesDeHoy = mismoMesQueHoy(desde) && (!hasta || mismoMesQueHoy(hasta));
+    if (esMesDeHoy) return null;
+
+    return new Date(Date.UTC(desde.getUTCFullYear(), desde.getUTCMonth(), 1));
+  }, [buscarVencimientoPayload.desde, buscarVencimientoPayload.hasta]);
+
   const stats: StatItem[] = useMemo(() => {
     const total = vencimientos.reduce((acc, v) => acc + (v.monto || 0), 0);
     const pagados = vencimientos.filter((v) => Boolean(v.pago));
@@ -414,7 +429,7 @@ const Vencimientos = () => {
   }, [vencimientos, buscarVencimientoPayload]);
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100%' }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, overflow: 'hidden' }}>
       <PageHeader crumbs={[{ label: 'Finanzas', href: '/finanzas' }, { label: 'Vencimientos' }]} />
 
       <FilterComponent tiposDeVencimientos={tiposDeVencimientos} onBuscar={handleBuscarVencimientos} />
@@ -449,6 +464,7 @@ const Vencimientos = () => {
           vencimiento={vencimientoAEditar}
           comprobantesCargados={vencimientoAEditar?.id ? comprobantesPorVencimiento[vencimientoAEditar.id] || [] : []}
           pagos={posiblesPagos}
+          fechaInicial={fechaInicialNuevoVencimiento}
         />
       ) : null}
       {showCopiarModal ? (

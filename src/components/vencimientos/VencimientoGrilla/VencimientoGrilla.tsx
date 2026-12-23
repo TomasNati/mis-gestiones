@@ -414,6 +414,10 @@ export const VencimientosGrilla = ({
     enableColumnPinning: true,
     enableHiding: false,
     enableToolbarInternalActions: false,
+    layoutMode: 'grid',
+    muiTableContainerProps: {
+      sx: { flex: 1, minHeight: 0, maxHeight: '100%', overflow: 'auto' },
+    },
     initialState: {
       pagination: { pageIndex: 0, pageSize: 50 },
       density: 'compact',
@@ -449,7 +453,26 @@ export const VencimientosGrilla = ({
     },
     muiPaginationProps: {
       rowsPerPageOptions: [50, 100, 200],
-      sx: { color: 'var(--text-secondary)', fontSize: 12 },
+      sx: {
+        color: 'var(--text-secondary)',
+        fontFamily: 'var(--font-body)',
+        '& .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows': {
+          fontSize: 12,
+          fontFamily: 'var(--font-body)',
+          color: 'var(--text-secondary)',
+          mb: 0,
+        },
+        '& .MuiTablePagination-select': {
+          fontSize: 12,
+          fontFamily: 'var(--font-mono)',
+          color: 'var(--text-primary)',
+        },
+        '& .MuiInputBase-root': {
+          fontSize: 12,
+          fontFamily: 'var(--font-mono)',
+          color: 'var(--text-primary)',
+        },
+      },
     },
     muiSkeletonProps: { animation: 'pulse', height: 28 },
     positionToolbarAlertBanner: 'none',
@@ -528,7 +551,18 @@ export const VencimientosGrilla = ({
   });
 
   return (
-    <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+    <Box
+      sx={{
+        flex: 1,
+        display: 'flex',
+        flexDirection: 'column',
+        minWidth: 0,
+        minHeight: 0,
+        maxWidth: '100%',
+        overflow: 'hidden',
+        '& .MuiPaper-root': { maxWidth: '100%', minHeight: 0 },
+      }}
+    >
       <ComprobantesPopover
         anchorEl={anclaComprobantes}
         comprobantes={comprobantesAbiertos}

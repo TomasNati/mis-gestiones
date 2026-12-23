@@ -86,7 +86,16 @@ const defaultState: FormState = {
   comentarios: '',
 };
 
-const mapVencimientoToForm = (tiposDeVencimiento: Subcategoria[], vencimiento?: VencimientoUI): FormState =>
+const formPorDefecto = (fechaInicial?: Date | null): FormState => ({
+  ...defaultState,
+  fecha: fechaInicial ? dayjs.utc(fechaInicial) : dayjs(),
+});
+
+const mapVencimientoToForm = (
+  tiposDeVencimiento: Subcategoria[],
+  vencimiento?: VencimientoUI,
+  fechaInicial?: Date | null,
+): FormState =>
   vencimiento
     ? {
         id: vencimiento.id,
@@ -98,7 +107,7 @@ const mapVencimientoToForm = (tiposDeVencimiento: Subcategoria[], vencimiento?: 
         comentarios: vencimiento.comentarios,
         pagoId: vencimiento.pago?.id || null,
       }
-    : defaultState;
+    : formPorDefecto(fechaInicial);
 
 const validateForm = (form: FormState) => {
   const errorsFound = [];
@@ -136,6 +145,7 @@ interface AgregarEditarModalProps {
   maxUploadBytes: number | null;
   comprobantesCargados?: ComprobantePagoBusqueda[];
   vencimiento?: VencimientoUI;
+  fechaInicial?: Date | null;
 }
 
 export const AgregarEditarModal = ({
@@ -149,10 +159,13 @@ export const AgregarEditarModal = ({
   onNotificarError,
   onComprobanteEliminado,
   maxUploadBytes,
+  fechaInicial,
 }: AgregarEditarModalProps) => {
-  const [errors, setErrors] = useState<string[]>(validateForm(mapVencimientoToForm(tiposDeVencimiento, vencimiento)));
+  const [errors, setErrors] = useState<string[]>(
+    validateForm(mapVencimientoToForm(tiposDeVencimiento, vencimiento, fechaInicial)),
+  );
   const [posiblesPagos, setPosiblesPagos] = useState<MovimientoDeVencimiento[]>(pagos);
-  const [form, setForm] = useState<FormState>(mapVencimientoToForm(tiposDeVencimiento, vencimiento));
+  const [form, setForm] = useState<FormState>(mapVencimientoToForm(tiposDeVencimiento, vencimiento, fechaInicial));
   const [showCrearPago, setShowCrearPago] = useState(false);
   const [comprobantes, setComprobantes] = useState<ComprobanteState[]>(crearComprobantesIniciales);
   const [comprobanteAEliminar, setComprobanteAEliminar] = useState<ComprobantePagoBusqueda | null>(null);
@@ -314,7 +327,7 @@ export const AgregarEditarModal = ({
   const esEdicion = Boolean(vencimiento?.id);
 
   const modalFieldSx = {
-    '& .MuiFormLabel-root': { fontSize: 12.5, color: 'var(--text-tertiary)' },
+    '& .MuiFormLabel-root': { fontSize: 13, color: 'var(--text-tertiary)' },
     '& .MuiFormLabel-root.Mui-focused': { color: 'var(--accent)' },
     '& .MuiInputBase-root': { fontSize: 13.5, backgroundColor: 'var(--bg-inset)' },
     '& .MuiOutlinedInput-notchedOutline': { borderColor: 'var(--border-soft)' },
@@ -325,18 +338,15 @@ export const AgregarEditarModal = ({
       <Box position="relative">
         <DialogTitle>
           {esEdicion ? 'Editar vencimiento' : 'Agregar vencimiento'}
-          <Typography sx={{ fontSize: 12, fontWeight: 400, color: 'var(--text-tertiary)', mt: 0.35 }}>
-            Se puede vincular con un movimiento de pago más adelante
-          </Typography>
         </DialogTitle>
-        <DialogContent>
+        <DialogContent sx={{ pt: '20px !important' }}>
           <Box display="flex" flexDirection="column" gap={1.75}>
             <Box display="flex" gap={1.5} alignItems="center">
               <DatePicker
                 label="Fecha *"
                 value={dayjs.utc(form.fecha)}
                 onChange={(date) => handleChangeSimple('fecha', date)}
-                slotProps={{ textField: { fullWidth: true, size: 'small', sx: modalFieldSx } }}
+                slotProps={{ textField: { size: 'small', sx: { ...modalFieldSx, width: 138 } } }}
                 format="DD/MM/YYYY"
               />
               <FormControlLabel
@@ -352,6 +362,10 @@ export const AgregarEditarModal = ({
               renderInput={(params) => <TextField {...params} label="Tipo *" size="small" sx={modalFieldSx} />}
               onChange={(_, value) => handleTipoChanged(value)}
               getOptionKey={(option: Subcategoria) => option.id}
+              slotProps={{
+                listbox: { sx: { fontSize: 13.5, fontFamily: 'var(--font-body)' } },
+                paper: { sx: { fontSize: 13.5, fontFamily: 'var(--font-body)' } },
+              }}
             />
             <Box display="flex" gap={1.5} alignItems="center">
               <TextField
@@ -379,6 +393,10 @@ export const AgregarEditarModal = ({
                 renderInput={(params) => <TextField {...params} label="Pago relacionado" size="small" sx={modalFieldSx} />}
                 onChange={(_, value) => handlePagoChanged(value)}
                 getOptionKey={(option: MovimientoDeVencimiento) => option.id}
+                slotProps={{
+                  listbox: { sx: { fontSize: 13.5, fontFamily: 'var(--font-body)' } },
+                  paper: { sx: { fontSize: 13.5, fontFamily: 'var(--font-body)' } },
+                }}
                 sx={{ flex: 1 }}
               />
               <Tooltip title={canCrearPago ? 'Crear movimiento de pago' : 'Completar tipo y monto primero'}>
@@ -443,15 +461,13 @@ export const AgregarEditarModal = ({
           sx={{
             display: 'flex',
             alignItems: 'center',
+            justifyContent: 'flex-end',
             gap: 1,
             px: 2,
             py: 1.5,
             borderTop: '1px solid var(--border-soft)',
           }}
         >
-          <Typography sx={{ fontSize: 12, color: 'var(--text-tertiary)', flex: 1 }}>
-            Sin pago vinculado queda como pendiente
-          </Typography>
           <Button onClick={() => handleClose('')} color="inherit" disabled={Boolean(faseGuardado)} sx={{ textTransform: 'none' }}>
             Cancelar
           </Button>
