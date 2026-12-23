@@ -1,8 +1,8 @@
 'use client';
 
 import { obtenerMovimientosPorFecha, obtenerGastosEstimadosTotalesPorFecha } from '@/lib/orm/data';
-import { Box, Divider, IconButton } from '@mui/material';
-import { useState } from 'react';
+import { Box, Button } from '@mui/material';
+import { useMemo, useState } from 'react';
 import {
   AnioYMes,
   GrupoMovimiento,
@@ -11,18 +11,21 @@ import {
   ResultadoAPI,
   months,
 } from '@/lib/definitions';
-import { setDateAsUTC } from '@/lib/helpers';
+import { obtenerDiasEnElMes, setDateAsUTC, transformNumberToCurrenty } from '@/lib/helpers';
 import { useQuery } from '@tanstack/react-query';
 import { MovimientosDelMesGrillaMRT } from '@/components/Movimientos/MovimientosDelMesGrilla';
 import { crearMovimientos, actualizarMovimiento } from '@/lib/orm/actions';
 import { ConfiguracionNotificacion, Notificacion } from '@/components/Notificacion';
 import { SeleccionadorPeriodo } from '@/components/comun/SeleccionadorPeriodo';
-// TODO(rediseño-tema, Fase 3 — Movimientos): reemplazar por '@/components/ui' (StatsCluster genérico).
-import { StatsCluster } from '@/components/Movimientos/StatsCluster';
-import { TipoDeGastoPorMes, CrecimientoDeGastosEnElMes } from '@/components/graficos/';
-import ExpandMore from '@mui/icons-material/ExpandMore';
-import ExpandLess from '@mui/icons-material/ExpandLess';
-import Link from 'next/link';
+import { PageHeader, StatsCluster, ChartPanel } from '@/components/ui';
+import type { StatItem } from '@/components/ui';
+import { GastoAcumuladoChart } from '@/components/graficos/GastoAcumuladoChart';
+import { GastosPorCategoria } from '@/components/graficos/GastosPorCategoria';
+import { TipoDePagoChart } from '@/components/graficos/TipoDePagoChart';
+import BarChartIcon from '@mui/icons-material/BarChart';
+import RefreshIcon from '@mui/icons-material/Refresh';
+
+const formatARS = (n: number) => `$ ${transformNumberToCurrenty(Math.round(n), 0)}`;
 
 const MovimientosDelMes = () => {
   const [anioYMes, setAnioYMes] = useState<AnioYMes>({
@@ -37,6 +40,7 @@ const MovimientosDelMes = () => {
   const [mostrandoGraficos, setMostrandoGraficos] = useState(false);
 
   const mostrarInformacion = !!(anioYMes.anio && anioYMes.mes);
+  const mesIndex = months.indexOf(anioYMes.mes);
 
   const movimientosQuery = useQuery({
     queryKey: ['movimientosDelMes', anioYMes],
@@ -67,7 +71,7 @@ const MovimientosDelMes = () => {
     },
   });
 
-  const movimientos = movimientosQuery.data?.movimientos ?? [];
+  const movimientos = useMemo(() => movimientosQuery.data?.movimientos ?? [], [movimientosQuery.data]);
   const totalMensualEstimado = movimientosQuery.data?.totalMensualEstimado ?? 0;
 
   const oneMesYAnioChanged = async (mesNuevo: string, anioNuevo: number) => {
@@ -160,41 +164,80 @@ const MovimientosDelMes = () => {
     movimientosQuery.refetch();
   };
 
+  const stats = useMemo<StatItem[]>(() => {
+    const gastado = movimientos.reduce((acc, mov) => acc + (mov.monto || 0), 0);
+    const presupuesto = totalMensualEstimado || 0;
+    const pendiente = presupuesto - gastado;
+    const diasMes = obtenerDiasEnElMes(new Date(anioYMes.anio, mesIndex, 1));
+    const hoy = new Date();
+    const esMesActual = hoy.getFullYear() === anioYMes.anio && hoy.getMonth() === mesIndex;
+    const diaReferencia = esMesActual ? hoy.getDate() : diasMes;
+    const diasRestantes = Math.max(diasMes - diaReferencia, 0);
+    const promedioDiario = diaReferencia > 0 ? gastado / diaReferencia : 0;
+    const objetivoDiario = diasMes > 0 ? presupuesto / diasMes : 0;
+    const pctUsado = presupuesto > 0 ? (gastado / presupuesto) * 100 : 0;
+    const pctMes = diasMes > 0 ? (diaReferencia / diasMes) * 100 : 0;
+    const diffPts = pctUsado - pctMes;
+
+    return [
+      { label: 'Presupuesto', value: formatARS(presupuesto) },
+      { label: 'Gastado', value: formatARS(gastado), tone: 'accent' },
+      { label: 'Pendiente', value: formatARS(pendiente), delta: { text: `para ${diasRestantes} días restantes` } },
+      {
+        label: 'Promedio diario',
+        value: formatARS(promedioDiario),
+        delta: { text: `objetivo ${formatARS(objetivoDiario)}` },
+      },
+      {
+        wide: true,
+        meter: {
+          value: Math.min(Math.max(pctUsado, 0), 100),
+          tone: 'accent',
+          legend: {
+            left: `${Math.round(pctUsado)}% del presupuesto usado · ${Math.round(pctMes)}% del mes transcurrido`,
+            pct: `${diffPts >= 0 ? '+' : ''}${Math.round(diffPts)} pts`,
+          },
+        },
+      },
+    ];
+  }, [movimientos, totalMensualEstimado, anioYMes.anio, mesIndex]);
+
   return (
     <Box>
-      {/* Top bar */}
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          px: '28px',
-          pt: '20px',
-          pb: '16px',
-        }}
-      >
-        <Box
-          component="nav"
-          sx={{
-            fontFamily: "'Space Grotesk', sans-serif",
-            fontSize: '19px',
-            color: 'var(--text-tertiary)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-          }}
-        >
-          <Link href="/finanzas" style={{ color: 'var(--text-tertiary)' }}>
-            Finanzas
-          </Link>
-          <span style={{ color: 'var(--text-tertiary)' }}>/</span>
-          <Box component="span" sx={{ color: 'var(--text-primary)', fontWeight: 600 }}>
-            Movimientos del mes
-          </Box>
-        </Box>
-      </Box>
+      <PageHeader
+        crumbs={[{ label: 'Finanzas', href: '/finanzas' }, { label: 'Movimientos del mes' }]}
+        actions={
+          <>
+            <Button
+              size="small"
+              variant={mostrandoGraficos ? 'contained' : 'text'}
+              color="inherit"
+              startIcon={<BarChartIcon sx={{ fontSize: 16 }} />}
+              onClick={() => setMostrandoGraficos((v) => !v)}
+              sx={{
+                textTransform: 'none',
+                fontSize: 13,
+                color: mostrandoGraficos ? 'var(--text-primary)' : 'var(--text-secondary)',
+                bgcolor: mostrandoGraficos ? 'var(--bg-row-hover)' : 'transparent',
+                boxShadow: 'none',
+              }}
+            >
+              Gráficos
+            </Button>
+            <Button
+              size="small"
+              variant="text"
+              color="inherit"
+              startIcon={<RefreshIcon sx={{ fontSize: 16 }} />}
+              onClick={onRefrescarMovimientos}
+              sx={{ textTransform: 'none', fontSize: 13, color: 'var(--text-secondary)' }}
+            >
+              Refrescar
+            </Button>
+          </>
+        }
+      />
 
-      {/* Month tabs + year selector */}
       <SeleccionadorPeriodo
         key={anioYMes.anio}
         anio={anioYMes.anio}
@@ -205,46 +248,42 @@ const MovimientosDelMes = () => {
 
       {mostrarInformacion && (
         <>
-          {/* Charts (collapsible) */}
           {mostrandoGraficos && (
             <Box
               sx={{
-                display: 'flex',
-                justifyContent: 'space-evenly',
-                alignItems: 'center',
+                display: 'grid',
+                gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 1fr)' },
+                gap: '16px',
+                px: 'var(--gutter)',
                 py: '16px',
+                borderBottom: '1px solid var(--border-soft)',
               }}
             >
-              <TipoDeGastoPorMes movimientos={movimientos} />
-              <CrecimientoDeGastosEnElMes movimientos={movimientos} totalEstimado={totalMensualEstimado} />
+              <ChartPanel title="Gasto acumulado" hint="Real vs. presupuesto ideal">
+                <GastoAcumuladoChart
+                  movimientos={movimientos}
+                  totalEstimado={totalMensualEstimado}
+                  anio={anioYMes.anio}
+                  mes={mesIndex}
+                />
+              </ChartPanel>
+              <ChartPanel title="Por categoría" hint="Top del mes">
+                <GastosPorCategoria movimientos={movimientos} />
+              </ChartPanel>
+              <ChartPanel title="Tipo de pago" hint="Distribución del gasto">
+                <TipoDePagoChart movimientos={movimientos} />
+              </ChartPanel>
             </Box>
           )}
-          <Divider sx={{ borderColor: 'var(--border-soft)' }}>
-            <IconButton onClick={() => setMostrandoGraficos((v) => !v)} sx={{ color: 'var(--text-tertiary)' }}>
-              {mostrandoGraficos ? <ExpandLess /> : <ExpandMore />}
-            </IconButton>
-          </Divider>
 
-          {/* Stats cluster */}
-          {/* TODO(rediseño-tema, Fase 3 — Movimientos): migrar al StatsCluster genérico
-              de '@/components/ui' y borrar el componente de 'components/Movimientos/StatsCluster'.
-              Equivalencia del mockup finanzas-movimientos.html:
-              Presupuesto / Ingresos / Egresos (danger) / Balance (accent) / Presupuesto usado /
-              Vencimientos pendientes (attention). */}
-          <StatsCluster
-            presupuesto={totalMensualEstimado || 0}
-            gastado={movimientos.reduce((acc, mov) => acc + (mov.monto || 0), 0)}
-            pt="0"
-          />
+          <StatsCluster items={stats} />
 
-          {/* Data grid with integrated toolbar */}
           <MovimientosDelMesGrillaMRT
             movimientos={movimientos}
             anio={anioYMes.anio}
-            mes={months.indexOf(anioYMes.mes)}
+            mes={mesIndex}
             totalMensualEstimado={totalMensualEstimado || 0}
             isLoading={movimientosQuery.isFetching}
-            leftSeparator
             onMovimientoActualizado={onMovimientoActualizado}
             onMovimientosEliminados={onMovimientosEliminados}
             onRefrescarMovimientos={onRefrescarMovimientos}
