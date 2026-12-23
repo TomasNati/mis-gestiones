@@ -16,9 +16,7 @@ import {
   obtenerLimitesComprobantes,
   subirComprobantePago,
 } from '@/lib/api';
-import { LocalizationProvider } from '@mui/x-date-pickers';
-import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { FilterComponent, FILTERS_DEFAULT } from '@/components/vencimientos/Filtros/Filtros';
 import { AgregarEditarModal, FaseGuardado } from '@/components/vencimientos/AgregarEditarModal/AgregarEditarModal';
 import { persistirVencimiento, eliminarVencimiento, copiarVencimientos } from '@/lib/orm/actions';
@@ -26,8 +24,14 @@ import { Box } from '@mui/material';
 import { VencimientosGrilla } from '@/components/vencimientos/VencimientoGrilla/VencimientoGrilla';
 import { ConfiguracionNotificacion, Notificacion } from '@/components/Notificacion';
 import { CopiarModal } from '@/components/vencimientos/CopiarModal/CopiarModal';
+import { ConfirmDeleteModal } from '@/components/comun/ConfirmDeleteModal';
 import { toUTC } from '@/lib/helpers';
-import { obtenerMovimientosParaVencimientosUI } from '@/components/vencimientos/vencimientosUtils';
+import {
+  obtenerMovimientosParaVencimientosUI,
+  obtenerEstadoVencimiento,
+} from '@/components/vencimientos/vencimientosUtils';
+import { PageHeader, StatsCluster } from '@/components/ui';
+import type { StatItem } from '@/components/ui';
 
 const buscarVencimientoPayloadDefault: BuscarVencimientosPayload = {
   desde: toUTC(FILTERS_DEFAULT.desde?.toDate() || new Date()),
@@ -37,12 +41,19 @@ const buscarVencimientoPayloadDefault: BuscarVencimientosPayload = {
   pagado: null,
 };
 
+const formatARS = (n: number) => `$ ${Math.round(n).toLocaleString('es-AR')}`;
+
+const primerDiaDelMes = (fecha: Date) => new Date(Date.UTC(fecha.getUTCFullYear(), fecha.getUTCMonth(), 1));
+const ultimoDiaDelMes = (fecha: Date) => new Date(Date.UTC(fecha.getUTCFullYear(), fecha.getUTCMonth() + 1, 0));
+
 const Vencimientos = () => {
   const [vencimientos, setVencimientos] = useState<VencimientoUI[]>([]);
   const [tiposDeVencimientos, setTiposDeVencimientos] = useState<Subcategoria[]>([]);
   const [showAgregarEditarModal, setShowAgregarEditarModal] = useState(false);
   const [showCopiarModal, setShowCopiarModal] = useState(false);
-  const [idsACopiar, setIdsACopiar] = useState<string[]>([]);
+  const [vencimientosACopiar, setVencimientosACopiar] = useState<VencimientoUI[]>([]);
+  const [fechaCopiaInicial, setFechaCopiaInicial] = useState<Date | null>(null);
+  const [confirmacionEliminar, setConfirmacionEliminar] = useState<string[] | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [vencimientoAEditar, setVencimientoAEditar] = useState<VencimientoUI | undefined>(undefined);
   const [posiblesPagos, setPosiblesPagos] = useState<MovimientoDeVencimiento[]>([]);
@@ -71,16 +82,7 @@ const Vencimientos = () => {
   useEffect(() => {
     const fetchTiposDeVencimientos = async () => {
       const subcategorias = await obtenerSubCategorias(TipoDeGasto.Fijo);
-      // sort subcategorias by categoria
-      subcategorias.sort((a, b) => {
-        if (a.nombre < b.nombre) {
-          return -1;
-        }
-        if (a.nombre > b.nombre) {
-          return 1;
-        }
-        return 0;
-      });
+      subcategorias.sort((a, b) => a.nombre.localeCompare(b.nombre));
       setTiposDeVencimientos(subcategorias);
     };
 
@@ -100,11 +102,12 @@ const Vencimientos = () => {
       Boolean(vencimiento.id),
     );
     const token = (requestComprobantesRef.current += 1);
-    if (!vencimientosConId.length) {
-      return;
-    }
 
     const fetchComprobantes = async () => {
+      if (!vencimientosConId.length) {
+        setComprobantesPorVencimiento({});
+        return;
+      }
       const respuesta = await buscarComprobantesPago(vencimientosConId.map(({ id }) => id));
 
       if (token !== requestComprobantesRef.current) {
@@ -262,35 +265,80 @@ const Vencimientos = () => {
     buscarVencimientos(payload);
   };
 
-  const handleEliminarVencimiento = async (id: string) => {
-    const resultado = await eliminarVencimiento(id);
-    if (resultado.exitoso) {
-      buscarVencimientos(buscarVencimientoPayload);
-    }
-    if (!resultado.exitoso) {
+  const handleEliminarVencimiento = (id: string) => setConfirmacionEliminar([id]);
+
+  const handleEliminarVarios = (ids: string[]) => {
+    if (!ids.length) return;
+    setConfirmacionEliminar(ids);
+  };
+
+  const confirmarEliminacion = async () => {
+    const ids = confirmacionEliminar;
+    setConfirmacionEliminar(null);
+    if (!ids?.length) return;
+    const resultados = await Promise.allSettled(ids.map((id) => eliminarVencimiento(id)));
+    const errores = resultados.flatMap((resultado) =>
+      resultado.status === 'rejected'
+        ? [resultado.reason instanceof Error ? resultado.reason.message : 'Error al eliminar un vencimiento']
+        : !resultado.value.exitoso
+          ? resultado.value.errores
+          : [],
+    );
+    const eliminados = resultados.filter((r) => r.status === 'fulfilled' && r.value.exitoso).length;
+    if (errores.length) {
       setConfigNotificacion({
         open: true,
         severity: 'error',
-        mensaje: resultado.errores.join('\n'),
+        mensaje: `${eliminados} vencimiento(s) eliminado(s), pero hubo errores:\n${errores.join('\n')}`,
       });
     } else {
       setConfigNotificacion({
         open: true,
         severity: 'success',
-        mensaje: 'vencimiento eliminado correctamente',
+        mensaje: `${eliminados} vencimiento(s) eliminado(s) correctamente`,
       });
-      buscarVencimientos(buscarVencimientoPayload);
     }
+    buscarVencimientos(buscarVencimientoPayload);
   };
 
   const handleCopyVencimientosClicked = async (ids: string[]) => {
-    setIdsACopiar(ids);
+    setVencimientosACopiar(vencimientos.filter((v) => v.id && ids.includes(v.id)));
+    setFechaCopiaInicial(null);
+    setShowCopiarModal(true);
+  };
+
+  /** Acción de cabecera / estado vacío: precarga los vencimientos del mes anterior y destino = mes filtrado. */
+  const handleCopiarDelMesAnterior = async () => {
+    const referencia = buscarVencimientoPayload.desde || new Date();
+    const inicioMesActual = primerDiaDelMes(new Date(referencia));
+    const mesAnterior = new Date(Date.UTC(inicioMesActual.getUTCFullYear(), inicioMesActual.getUTCMonth() - 1, 1));
+    setIsLoading(true);
+    try {
+      const delMesAnterior = await obtenerVencimientos({
+        desde: mesAnterior,
+        hasta: ultimoDiaDelMes(mesAnterior),
+        tipos: null,
+        esAnual: null,
+        pagado: null,
+      });
+      setVencimientosACopiar(delMesAnterior);
+      setFechaCopiaInicial(inicioMesActual);
+      setShowCopiarModal(true);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  /** Acción por fila: precarga el vencimiento y abre el modal con destino = mes siguiente. */
+  const handleCopiarAlMesSiguiente = (vencimiento: VencimientoUI) => {
+    if (!vencimiento.id) return;
+    setVencimientosACopiar([vencimiento]);
+    setFechaCopiaInicial(new Date(Date.UTC(vencimiento.fecha.getUTCFullYear(), vencimiento.fecha.getUTCMonth() + 1, 1)));
     setShowCopiarModal(true);
   };
 
   const handleCopiarVencimientos = async (fecha: Date) => {
     setIsLoading(true);
-    const vencimientosACopiar = vencimientos.filter((v) => idsACopiar.includes(v.id || ''));
     if (vencimientosACopiar.length === 0) {
       setConfigNotificacion({
         open: true,
@@ -323,44 +371,124 @@ const Vencimientos = () => {
     setIsLoading(false);
   };
 
+  const fechaInicialNuevoVencimiento = useMemo(() => {
+    const desde = buscarVencimientoPayload.desde;
+    const hasta = buscarVencimientoPayload.hasta;
+    if (!desde) return null;
+
+    const hoy = new Date();
+    const mismoMesQueHoy = (fecha: Date) =>
+      fecha.getUTCFullYear() === hoy.getUTCFullYear() && fecha.getUTCMonth() === hoy.getUTCMonth();
+
+    const esMesDeHoy = mismoMesQueHoy(desde) && (!hasta || mismoMesQueHoy(hasta));
+    if (esMesDeHoy) return null;
+
+    return new Date(Date.UTC(desde.getUTCFullYear(), desde.getUTCMonth(), 1));
+  }, [buscarVencimientoPayload.desde, buscarVencimientoPayload.hasta]);
+
+  const stats: StatItem[] = useMemo(() => {
+    const total = vencimientos.reduce((acc, v) => acc + (v.monto || 0), 0);
+    const pagados = vencimientos.filter((v) => Boolean(v.pago));
+    const pagadoMonto = pagados.reduce((acc, v) => acc + (v.monto || 0), 0);
+    const pendienteMonto = total - pagadoMonto;
+    const vencidos = vencimientos.filter((v) => obtenerEstadoVencimiento(v).label === 'Vencido');
+    const pct = total > 0 ? Math.round((pagadoMonto / total) * 100) : 0;
+    const desde = buscarVencimientoPayload.desde;
+    const hasta = buscarVencimientoPayload.hasta;
+    const rango =
+      desde && hasta
+        ? `${new Date(desde).toLocaleDateString('es-AR', { timeZone: 'UTC' })} al ${new Date(hasta).toLocaleDateString('es-AR', { timeZone: 'UTC' })}`
+        : undefined;
+    return [
+      { label: 'Total del período', value: formatARS(total), delta: rango ? { text: rango } : undefined },
+      {
+        label: 'Pagado',
+        value: formatARS(pagadoMonto),
+        tone: 'success',
+        delta: { text: `${pagados.length} de ${vencimientos.length}` },
+      },
+      {
+        label: 'Pendiente',
+        value: formatARS(pendienteMonto),
+        delta: { text: `${vencimientos.length - pagados.length} vencimientos` },
+      },
+      {
+        label: 'Vencidos',
+        value: String(vencidos.length),
+        tone: vencidos.length > 0 ? 'danger' : 'default',
+        delta:
+          vencidos.length > 0
+            ? { text: `${vencidos[0].subcategoria.descripcion}${vencidos.length > 1 ? ` +${vencidos.length - 1}` : ''}`, tone: 'danger' }
+            : { text: 'Sin vencidos' },
+      },
+      {
+        wide: true,
+        meter: { value: pct, tone: 'accent', legend: { left: `${pct}% pagado del período`, pct: `${pct}%` } },
+      },
+    ];
+  }, [vencimientos, buscarVencimientoPayload]);
+
   return (
-    <LocalizationProvider dateAdapter={AdapterDayjs}>
-      <Box display={'flex'} flexDirection="column" gap={2} padding={2}>
-        <FilterComponent tiposDeVencimientos={tiposDeVencimientos} onBuscar={handleBuscarVencimientos} />
-        <VencimientosGrilla
-          vencimientos={vencimientos}
-          comprobantesPorVencimiento={comprobantesPorVencimiento}
-          isLoading={isLoading}
-          onEdit={handleEditarMovimiento}
-          onDelete={handleEliminarVencimiento}
-          onAdd={handleAgregarVencimiento}
-          onCopy={handleCopyVencimientosClicked}
+    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, overflow: 'hidden' }}>
+      <PageHeader crumbs={[{ label: 'Finanzas', href: '/finanzas' }, { label: 'Vencimientos' }]} />
+
+      <FilterComponent tiposDeVencimientos={tiposDeVencimientos} onBuscar={handleBuscarVencimientos} />
+
+      <StatsCluster items={stats} />
+
+      <VencimientosGrilla
+        vencimientos={vencimientos}
+        comprobantesPorVencimiento={comprobantesPorVencimiento}
+        isLoading={isLoading}
+        onEdit={handleEditarMovimiento}
+        onDelete={handleEliminarVencimiento}
+        onDeleteMany={handleEliminarVarios}
+        onAdd={handleAgregarVencimiento}
+        onCopy={handleCopyVencimientosClicked}
+        onCopiarDelMesAnterior={handleCopiarDelMesAnterior}
+        onCopyNextMonth={handleCopiarAlMesSiguiente}
+        onNotificarError={notificarError}
+        fechaDesde={buscarVencimientoPayload.desde}
+        fechaHasta={buscarVencimientoPayload.hasta}
+      />
+
+      {showAgregarEditarModal ? (
+        <AgregarEditarModal
+          tiposDeVencimiento={tiposDeVencimientos}
+          onClose={toggleOpenAgregarEditar}
+          onGuardar={handleGuardarVencimiento}
           onNotificarError={notificarError}
+          onComprobanteEliminado={handleComprobanteEliminado}
+          maxUploadBytes={maxUploadBytes}
+          open={showAgregarEditarModal}
+          vencimiento={vencimientoAEditar}
+          comprobantesCargados={vencimientoAEditar?.id ? comprobantesPorVencimiento[vencimientoAEditar.id] || [] : []}
+          pagos={posiblesPagos}
+          fechaInicial={fechaInicialNuevoVencimiento}
         />
-        {showAgregarEditarModal ? (
-          <AgregarEditarModal
-            tiposDeVencimiento={tiposDeVencimientos}
-            onClose={toggleOpenAgregarEditar}
-            onGuardar={handleGuardarVencimiento}
-            onNotificarError={notificarError}
-            onComprobanteEliminado={handleComprobanteEliminado}
-            maxUploadBytes={maxUploadBytes}
-            open={showAgregarEditarModal}
-            vencimiento={vencimientoAEditar}
-            comprobantesCargados={vencimientoAEditar?.id ? comprobantesPorVencimiento[vencimientoAEditar.id] || [] : []}
-            pagos={posiblesPagos}
-          />
-        ) : null}
-        {showCopiarModal ? (
-          <CopiarModal
-            open={showCopiarModal}
-            onCopiar={handleCopiarVencimientos}
-            onClose={() => setShowCopiarModal(false)}
-          />
-        ) : null}
-      </Box>
+      ) : null}
+      {showCopiarModal ? (
+        <CopiarModal
+          open={showCopiarModal}
+          onCopiar={handleCopiarVencimientos}
+          onClose={() => setShowCopiarModal(false)}
+          fechaInicial={fechaCopiaInicial}
+          cantidad={vencimientosACopiar.length}
+        />
+      ) : null}
+      <ConfirmDeleteModal
+        open={Boolean(confirmacionEliminar)}
+        description={
+          confirmacionEliminar && confirmacionEliminar.length > 1
+            ? `${confirmacionEliminar.length} vencimientos`
+            : 'este vencimiento'
+        }
+        handleDelete={confirmarEliminacion}
+        handleCancel={() => setConfirmacionEliminar(null)}
+      />
       <Notificacion configuracionProp={configNotificacion} />
-    </LocalizationProvider>
+    </Box>
   );
 };
+
 export default Vencimientos;

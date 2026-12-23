@@ -52,10 +52,6 @@
       <span class="sep">/</span>
       <span class="current">Vencimientos</span>
     </nav>
-    <div class="topbar-actions">
-      <button class="btn" type="button" data-modal-open="#copiarModal"><i data-icon="copy"></i> Copiar del mes anterior</button>
-      <button class="btn primary" type="button" data-modal-open="#vencModal"><i data-icon="plus"></i> Agregar vencimiento</button>
-    </div>
   </header>
 
   <div class="filters">
@@ -113,13 +109,13 @@
     <span class="bulk-actions is-visible" data-bulk-actions>
       <span><b data-selection-count>2</b> seleccionados · <span class="num" data-selection-sum>$ 62.116</span></span>
       <button class="btn xs ghost" type="button" data-modal-open="#copiarModal"><i data-icon="copy"></i> Copiar</button>
-      <button class="btn xs ghost" type="button"><i data-icon="check"></i> Marcar pagados</button>
       <button class="btn xs ghost danger" type="button"><i data-icon="trash"></i> Eliminar</button>
     </span>
     <span class="divider"></span>
     <span class="summary"><span class="num">16</span> vencimientos</span>
     <span class="spacer"></span>
     <span class="summary">Suma parcial <span class="num" data-selection-sum>$ 62.116</span></span>
+    <button class="btn xs ghost" type="button" data-modal-open="#vencModal"><i data-icon="plus"></i> Agregar vencimiento</button>
   </div>
 
   <div class="table-wrap">
@@ -526,7 +522,7 @@
       <button class="icon-btn" type="button" data-modal-close title="Cerrar"><i data-icon="x"></i></button>
     </div>
     <div class="modal-body">
-      <label class="field"><span class="field-label">Fecha de copiado</span><span class="input mono"><span class="prefix"><i data-icon="calendar"></i></span><input type="text" value="22/10/2026"></span><span class="help">Se conserva el día de cada vencimiento en el mes elegido.</span></label>
+      <label class="field"><span class="field-label">Mes de destino</span><span class="input mono"><span class="prefix"><i data-icon="calendar"></i></span><input type="text" value="10/2026"></span><span class="help">Solo se elige mes y año: se conserva el día de cada vencimiento.</span></label>
       <div class="alert info"><i data-icon="info"></i><span>Los montos se copian sin ajustar; revisalos después.</span></div>
     </div>
     <div class="modal-footer">

@@ -8,7 +8,9 @@ const FinanzasLayout = ({ children }: { children: ReactNode }) => {
     <Box
       sx={{
         background: 'var(--bg-page)',
-        minHeight: '100%',
+        height: '100%',
+        minHeight: 0,
+        overflow: 'hidden',
         color: 'var(--text-primary)',
       }}
     >
