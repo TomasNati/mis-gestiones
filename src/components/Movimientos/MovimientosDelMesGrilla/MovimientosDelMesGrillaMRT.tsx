@@ -11,31 +11,35 @@ import {
   MaterialReactTable,
   useMaterialReactTable,
   MRT_ExpandButton,
+  MRT_TopToolbar,
   type MRT_ColumnDef,
   type MRT_ExpandedState,
   type MRT_GroupingState,
   type MRT_Row,
-  MRT_ToolbarAlertBanner,
-  MRT_TopToolbar,
 } from 'material-react-table';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { MRT_SURFACE_PAGE, mrtTableProps } from '@/components/ui/table/mrtTable';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Divider from '@mui/material/Divider';
+import TextField from '@mui/material/TextField';
+import InputAdornment from '@mui/material/InputAdornment';
 import Tooltip from '@mui/material/Tooltip';
 import IconButton from '@mui/material/IconButton';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
-import RefreshIcon from '@mui/icons-material/Refresh';
+import EditIcon from '@mui/icons-material/Edit';
 import LibraryAddIcon from '@mui/icons-material/LibraryAdd';
 import FileDownloadIcon from '@mui/icons-material/FileDownload';
+import FilterListIcon from '@mui/icons-material/FilterList';
+import AccountBalanceIcon from '@mui/icons-material/AccountBalance';
+import CreditCardIcon from '@mui/icons-material/CreditCard';
+import LocalAtmIcon from '@mui/icons-material/LocalAtm';
 import KeyboardDoubleArrowDownIcon from '@mui/icons-material/KeyboardDoubleArrowDown';
 import KeyboardDoubleArrowUpIcon from '@mui/icons-material/KeyboardDoubleArrowUp';
 import { eliminarMovimientos } from '@/lib/orm/actions';
 import { obtenerCategoriasDeMovimientos } from '@/lib/orm/data';
 import { EntidadNombre } from '@/components/comun/EntidadNombre';
 import { TextWithCopy } from '@/components/comun/TextWithCopy';
-import { TipoDePagoVista } from '../editores/TipoDePago/TipoDePago';
 import { GrupoModal } from '../editores/GrupoModal/GrupoModal';
 import { FilaMovimientoPanel } from './FilaMovimientoPanel';
 import { styles } from './MovimientosDelMesGrillaMRT.styles';
@@ -46,13 +50,35 @@ interface MovimientosDelMesGrillaMRTProps {
   mes: number;
   anio: number;
   totalMensualEstimado: number;
-  leftSeparator?: boolean;
   isLoading?: boolean;
   onMovimientoActualizado: (movimiento: MovimientoGastoGrilla) => Promise<MovimientoGastoGrilla>;
   onMovimientosEliminados: (resultado: ResultadoAPI) => void;
   onRefrescarMovimientos: () => void;
   onCrearGrupoMovimientos: (grupoMovimiento: GrupoMovimiento) => void;
 }
+
+const diasDeLaSemana = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+
+const tipoDePagoLabels: Record<TipoDeMovimientoGasto, string> = {
+  [TipoDeMovimientoGasto.Efectivo]: 'Efectivo',
+  [TipoDeMovimientoGasto.Debito]: 'Débito',
+  [TipoDeMovimientoGasto.Credito]: 'Crédito',
+};
+
+const TipoDePagoCell = ({ tipoDePago }: { tipoDePago: TipoDeMovimientoGasto }) => {
+  const Icono =
+    tipoDePago === TipoDeMovimientoGasto.Efectivo
+      ? LocalAtmIcon
+      : tipoDePago === TipoDeMovimientoGasto.Debito
+        ? AccountBalanceIcon
+        : CreditCardIcon;
+  return (
+    <Box sx={styles.paytype}>
+      <Icono sx={styles.paytypeIcon} />
+      {tipoDePagoLabels[tipoDePago] ?? ''}
+    </Box>
+  );
+};
 
 const expandirDias = (movimientos: MovimientoGastoGrilla[]): Record<string, boolean> => {
   const dias = movimientos
@@ -61,11 +87,31 @@ const expandirDias = (movimientos: MovimientoGastoGrilla[]): Record<string, bool
   return Object.fromEntries(dias.map((dia) => [`dia:${dia}`, true] as [string, boolean]));
 };
 
+const filtrarMovimientos = (movimientos: MovimientoFila[], filtro: string, incluirCredito: boolean) => {
+  const texto = filtro.trim().toLowerCase();
+  return movimientos.filter((m) => {
+    if (!incluirCredito && m.tipoDeGasto === TipoDeMovimientoGasto.Credito) {
+      return false;
+    }
+    if (!texto) {
+      return true;
+    }
+    const [concepto] = mapearSubcategoriasATiposDeConceptoExcel(m.concepto?.subcategoriaId);
+    const campos = [
+      concepto || m.concepto?.nombre || '',
+      m.categoria?.nombre || '',
+      m.comentarios || '',
+      m.monto?.toString() || '',
+      transformNumberToCurrenty(m.monto || 0, 0),
+    ];
+    return campos.some((campo) => (campo ?? '').toLowerCase().includes(texto));
+  });
+};
+
 const MovimientosDelMesGrillaMRT = ({
   movimientos,
   mes,
   anio,
-  leftSeparator = false,
   isLoading = false,
   onMovimientoActualizado,
   onMovimientosEliminados,
@@ -73,12 +119,14 @@ const MovimientosDelMesGrillaMRT = ({
   onCrearGrupoMovimientos,
 }: MovimientosDelMesGrillaMRTProps) => {
   const [rowSelection, setRowSelection] = useState<Record<string, boolean>>({});
-  const [grouping, setGrouping] = useState<MRT_GroupingState>(['dia']);
+  const [grouping] = useState<MRT_GroupingState>(['dia']);
   const [expanded, setExpanded] = useState<MRT_ExpandedState>(() => expandirDias(movimientos));
   const [openAgregarGrupo, setOpenAgregarGrupo] = useState(false);
   const [categoriasMovimiento, setCategoriasMovimiento] = useState<CategoriaUIMovimiento[]>([]);
   const [editandoId, setEditandoId] = useState<string | null>(null);
   const [filasNuevas, setFilasNuevas] = useState<MovimientoFila[]>([]);
+  const [filtro, setFiltro] = useState('');
+  const [incluirCredito, setIncluirCredito] = useState(false);
   const [filas, setFilas] = useState<MovimientoFila[]>(() =>
     movimientos.map((m) => ({ ...m, dia: new Date(m.fecha).getUTCDate() })),
   );
@@ -96,67 +144,47 @@ const MovimientosDelMesGrillaMRT = ({
   useEffect(() => {
     const fetchConceptos = async () => {
       const categorias = await obtenerCategoriasDeMovimientos();
-      categorias.sort((a, b) => {
-        if (a.categoriaNombre < b.categoriaNombre) {
-          return -1;
-        }
-        if (a.categoriaNombre > b.categoriaNombre) {
-          return 1;
-        }
-        return 0;
-      });
+      categorias.sort((a, b) => a.categoriaNombre.localeCompare(b.categoriaNombre));
       setCategoriasMovimiento(categorias);
     };
     fetchConceptos();
   }, []);
 
-  const handleAgregarGrupoOpen = () => {
-    setOpenAgregarGrupo(true);
-  };
-
-  const handleAgregarGrupoClose = () => {
-    setOpenAgregarGrupo(false);
-  };
-
-  const handleEliminarMovimientos = async () => {
-    const movimientosAEliminar = Object.keys(rowSelection);
-    if (movimientosAEliminar.length === 0) {
-      return;
-    }
-    const resultadoEliminacion = await eliminarMovimientos(movimientosAEliminar);
-    if (resultadoEliminacion.exitoso) {
-      setRowSelection({});
-      onRefrescarMovimientos();
-    }
-    onMovimientosEliminados(resultadoEliminacion);
-  };
-
   const data = useMemo<MovimientoFila[]>(
     () =>
-      filas
-        .map((m) => ({
-          ...m,
-          dia: new Date(m.fecha).getUTCDate(),
-        }))
-        .sort((a, b) => b.dia - a.dia),
-    [filas],
+      filtrarMovimientos(
+        filas
+          .map((m) => ({
+            ...m,
+            dia: new Date(m.fecha).getUTCDate(),
+          }))
+          .sort((a, b) => b.dia - a.dia),
+        filtro,
+        incluirCredito,
+      ),
+    [filas, filtro, incluirCredito],
   );
 
-  const monthName = months[mes] || '';
+  const expandirTodosLosDias = () => {
+    setExpanded((prev) => ({
+      ...(typeof prev === 'boolean' ? {} : prev),
+      ...expandirDias(filas),
+    }));
+  };
 
-  const abrirPanel = (row: MRT_Row<MovimientoFila>) => {
+  const monthName = months[mes] || '';
+  const diasEnGrilla = useMemo(() => new Set(data.map((m) => m.dia)).size, [data]);
+
+  const abrirPanel = useCallback((row: MRT_Row<MovimientoFila>) => {
     setExpanded((prev) => {
       const next = typeof prev === 'boolean' ? {} : { ...prev };
-      if (editandoId && editandoId !== row.id) {
-        delete next[editandoId];
-      }
       next[row.id] = true;
       return next;
     });
     setEditandoId(row.id);
-  };
+  }, []);
 
-  const cerrarPanel = (id: string) => {
+  const cerrarPanel = useCallback((id: string) => {
     setEditandoId((prev) => (prev === id ? null : prev));
     setExpanded((prev) => {
       if (typeof prev === 'boolean') {
@@ -167,11 +195,40 @@ const MovimientosDelMesGrillaMRT = ({
       return next;
     });
     setFilasNuevas((prev) => prev.filter((fila) => fila.id !== id));
-  };
+  }, []);
 
   const cerrarTodosLosPaneles = () => {
     const ids = [...filasNuevas.map((fila) => fila.id), ...(editandoId ? [editandoId] : [])];
     ids.forEach(cerrarPanel);
+  };
+
+  const eliminarFila = useCallback(
+    async (movimiento: MovimientoGastoGrilla) => {
+      const resultado = await eliminarMovimientos([movimiento.id]);
+      if (resultado.exitoso) {
+        setRowSelection((prev) => {
+          const next = { ...prev };
+          delete next[movimiento.id];
+          return next;
+        });
+        onRefrescarMovimientos();
+      }
+      onMovimientosEliminados(resultado);
+    },
+    [onRefrescarMovimientos, onMovimientosEliminados],
+  );
+
+  const handleEliminarMovimientos = async () => {
+    const movimientosAEliminar = Object.keys(rowSelection).filter((id) => !id.startsWith('dia:'));
+    if (movimientosAEliminar.length === 0) {
+      return;
+    }
+    const resultadoEliminacion = await eliminarMovimientos(movimientosAEliminar);
+    if (resultadoEliminacion.exitoso) {
+      setRowSelection({});
+      onRefrescarMovimientos();
+    }
+    onMovimientosEliminados(resultadoEliminacion);
   };
 
   const handleGuardar = async (nuevoMovimiento: MovimientoGastoGrilla) => {
@@ -226,55 +283,28 @@ const MovimientosDelMesGrillaMRT = ({
     });
   };
 
-  const toggleExpandirDias = () => {
-    const groupIds = table
-      .getRowModel()
-      .rows.filter((row) => row.getIsGrouped())
-      .map((row) => row.id);
-    const exp = typeof expanded === 'boolean' ? {} : expanded;
-    const hayDiasColapsados = groupIds.some((id) => !exp[id]);
-    setExpanded((prev) => {
-      const next = typeof prev === 'boolean' ? {} : { ...prev };
-      if (hayDiasColapsados) {
-        groupIds.forEach((id) => {
-          next[id] = true;
-        });
-      } else {
-        if (editandoId) {
-          delete next[editandoId];
-        }
-        groupIds.forEach((id) => {
-          delete next[id];
-        });
-      }
-      return next;
-    });
-    if (!hayDiasColapsados && editandoId) {
-      setEditandoId(null);
-    }
-  };
-
   const columns = useMemo<MRT_ColumnDef<MovimientoFila>[]>(
     () => [
       {
         accessorKey: 'dia',
-        header: 'Fecha',
-        size: 100,
-        enableHiding: false,
+        id: 'dia',
+        header: 'Día',
       },
       {
         accessorKey: 'tipoDeGasto',
         header: 'Tipo de pago',
-        size: 100,
-        Cell: ({ cell }) => <TipoDePagoVista tipoDePago={cell.getValue() as any} />,
+        size: 130,
+        Cell: ({ cell }) => <TipoDePagoCell tipoDePago={cell.getValue() as TipoDeMovimientoGasto} />,
       },
       {
         accessorFn: (row) => row.categoria?.nombre || '-',
         id: 'categoria',
         header: 'Categoría',
-        size: 100,
+        size: 130,
         Cell: ({ row }) => (
-          <EntidadNombre nombre={row.original.categoria?.nombre} active={row.original.categoria?.active} />
+          <Box sx={{ color: 'var(--text-secondary)' }}>
+            <EntidadNombre nombre={row.original.categoria?.nombre} active={row.original.categoria?.active} />
+          </Box>
         ),
       },
       {
@@ -284,18 +314,17 @@ const MovimientosDelMesGrillaMRT = ({
         },
         id: 'concepto',
         header: 'Concepto',
-        size: 250,
+        size: 300,
+        grow: true,
         Cell: ({ row }) => (
           <Box>
             <EntidadNombre nombre={row.original.concepto?.nombre} active={row.original.concepto?.active} />
             {row.original.comentarios ? (
-              <Box sx={{ display: 'block' }}>
-                <TextWithCopy
-                  displayText={row.original.comentarios}
-                  copyButtonAlignment="right"
-                  displaySx={{ color: 'var(--text-secondary)', fontSize: '0.78rem', lineHeight: 1.4 }}
-                />
-              </Box>
+              <TextWithCopy
+                displayText={row.original.comentarios}
+                copyButtonAlignment="right"
+                displaySx={styles.conceptoSecundario}
+              />
             ) : null}
           </Box>
         ),
@@ -304,70 +333,69 @@ const MovimientosDelMesGrillaMRT = ({
         accessorFn: (row) => transformNumberToCurrenty(row.monto, 0) || '',
         id: 'monto',
         header: 'Monto',
-        size: 150,
-        muiTableHeadCellProps: {
-          align: 'right',
-        },
+        size: 140,
+        grow: false,
+        muiTableHeadCellProps: { align: 'right' },
         Cell: ({ row, cell }) => (
-          <Box sx={{ textAlign: 'right' }}>
-            <TextWithCopy
-              displayText={cell.getValue<string>()}
-              copyText={row.original.monto?.toString()}
-              copyButtonAlignment="right"
-              displaySx={{
-                fontFamily: "'IBM Plex Mono', monospace",
-                color: 'var(--text-primary)',
-              }}
-            />
-          </Box>
+          <TextWithCopy
+            displayText={cell.getValue<string>()}
+            copyText={row.original.monto?.toString()}
+            copyButtonAlignment="right"
+            displaySx={styles.monto}
+          />
         ),
         aggregationFn: 'sum',
-        aggregatedCellStyle: {
-          overflow: 'visible',
-          whiteSpace: 'nowrap',
-          maxWidth: 'none',
-        },
-        AggregatedCell: ({ table, row }) => {
+        AggregatedCell: ({ row }) => {
           const groupedRows = row.subRows?.filter((r) => !r.getIsGrouped?.()) || [];
           const sum = groupedRows.reduce((acc, r) => acc + (r.original?.monto || 0), 0);
           return (
-            <Box
-              sx={{
-                textAlign: 'right',
-                fontFamily: "'IBM Plex Mono', monospace",
-                color: 'var(--text-secondary)',
-                whiteSpace: 'nowrap',
-                overflow: 'visible',
-              }}
-            >
-              subtotal $ {transformNumberToCurrenty(sum, 0)}
+            <Box sx={styles.subtotal}>
+              subtotal <b>$ {transformNumberToCurrenty(sum, 0)}</b>
             </Box>
           );
         },
       },
       {
-        id: 'spacer',
-        accessorFn: () => '',
+        columnDefType: 'display',
+        id: 'acciones',
         header: '',
-        size: 9999,
+        size: 90,
+        grow: false,
         enableHiding: false,
-        Cell: () => null,
-        enableColumnDragging: false,
-        enableColumnOrdering: false,
-        enableColumnFilter: false,
+        Cell: ({ row }) => (
+          <Box className="row-actions" sx={styles.rowActions}>
+            <Tooltip title="Editar">
+              <IconButton size="small" aria-label="Editar" sx={styles.actionButton} onClick={() => abrirPanel(row)}>
+                <EditIcon sx={{ fontSize: 15 }} />
+              </IconButton>
+            </Tooltip>
+            <Tooltip title="Eliminar">
+              <IconButton
+                size="small"
+                aria-label="Eliminar"
+                sx={{ ...styles.actionButton, '&:hover': { color: 'var(--danger)' } }}
+                onClick={() => eliminarFila(row.original)}
+              >
+                <DeleteIcon sx={{ fontSize: 15 }} />
+              </IconButton>
+            </Tooltip>
+          </Box>
+        ),
       },
     ],
-    [],
+    [abrirPanel, eliminarFila],
   );
 
-  const table = useMaterialReactTable({
+  const table = useMaterialReactTable<MovimientoFila>({
+    ...mrtTableProps({ surface: MRT_SURFACE_PAGE }),
     columns,
     data,
     enablePagination: false,
     enableSorting: false,
+    enableFilters: false,
     enableColumnActions: false,
-    enableColumnFilters: true,
-    enableColumnFilterModes: true,
+    enableColumnFilters: false,
+    enableToolbarInternalActions: false,
     enableGrouping: true,
     groupedColumnMode: 'remove',
     positionToolbarAlertBanner: 'none',
@@ -391,23 +419,22 @@ const MovimientosDelMesGrillaMRT = ({
         )}
       </>
     ),
-    renderToolbarAlertBannerContent: ({ groupedAlert, selectedAlert }) => (
-      <>
-        {groupedAlert}
-        {selectedAlert && <Box sx={{ display: 'flex' }}>{selectedAlert}</Box>}
-      </>
-    ),
-    renderTopToolbarCustomActions: () => {
-      const selectedRowIds = Object.keys(rowSelection);
-      const selectedMovimientos = data.filter((m) => selectedRowIds.includes(m.id));
-      const sumaParcial = selectedMovimientos.reduce((acc, m) => acc + (m.monto || 0), 0);
-      const sumaFormateada = transformNumberToCurrenty(sumaParcial, 0);
+    renderTopToolbarCustomActions: ({ table: tableInstance }) => {
+      const selectedIds = Object.keys(rowSelection).filter((id) => !id.startsWith('dia:'));
+      const sumaParcial = data
+        .filter((m) => selectedIds.includes(m.id))
+        .reduce((acc, m) => acc + (m.monto || 0), 0);
       const expDias = typeof expanded === 'boolean' ? {} : expanded;
-      const diasColapsados = data.some((m) => !expDias[`dia:${m.dia}`]);
+      const groupIds = tableInstance
+        .getRowModel()
+        .rows.filter((row) => row.getIsGrouped())
+        .map((row) => row.id);
+      const hayDiasColapsados = groupIds.some((id) => !expDias[id]);
 
       const handleExportCSV = () => {
+        const filasExportar = selectedIds.length > 0 ? data.filter((m) => selectedIds.includes(m.id)) : data;
         const header = ['Categoría', 'Concepto', 'Tipo de pago', 'Monto', 'Detalle'];
-        const rows = data
+        const rows = filasExportar
           .filter((row) => !row.isNew)
           .map((row) => {
             const [concepto] = mapearSubcategoriasATiposDeConceptoExcel(row.concepto?.subcategoriaId);
@@ -429,62 +456,131 @@ const MovimientosDelMesGrillaMRT = ({
         URL.revokeObjectURL(url);
       };
 
+      const toggleExpandirDias = () => {
+        setExpanded((prev) => {
+          const next = typeof prev === 'boolean' ? {} : { ...prev };
+          if (hayDiasColapsados) {
+            groupIds.forEach((id) => {
+              next[id] = true;
+            });
+          } else {
+            if (editandoId) {
+              delete next[editandoId];
+            }
+            groupIds.forEach((id) => {
+              delete next[id];
+            });
+          }
+          return next;
+        });
+        if (!hayDiasColapsados && editandoId) {
+          setEditandoId(null);
+        }
+      };
+
       return (
-        <Box sx={styles.toolbar}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', width: '100%' }}>
           <GrupoModal
             open={openAgregarGrupo}
-            onClose={handleAgregarGrupoClose}
+            onClose={() => setOpenAgregarGrupo(false)}
             anio={anio}
             mes={mes}
             categoriasMovimiento={categoriasMovimiento}
             onGuardar={onCrearGrupoMovimientos}
           />
-          <MRT_ToolbarAlertBanner table={table} sx={styles.toolbarAlertBanner} />
-          {leftSeparator && <Divider orientation="vertical" flexItem sx={{ borderColor: 'var(--border-soft)' }} />}
-          <Tooltip title={diasColapsados ? 'Expandir todos los días' : 'Contraer todos los días'}>
-            <IconButton size="small" color="primary" onClick={toggleExpandirDias}>
-              {diasColapsados ? <KeyboardDoubleArrowDownIcon /> : <KeyboardDoubleArrowUpIcon />}
-            </IconButton>
-          </Tooltip>
-          <Divider orientation="vertical" flexItem sx={{ borderColor: 'var(--border-soft)' }} />
-          <Button size="small" color="primary" onClick={handleAgregar} startIcon={<AddIcon />}>
+          <Button size="small" variant="contained" onClick={handleAgregar} startIcon={<AddIcon sx={{ fontSize: 16 }} />}>
             Agregar
-          </Button>
-          <Button size="small" color="primary" onClick={handleAgregarGrupoOpen} startIcon={<LibraryAddIcon />}>
-            Agregar grupo
-          </Button>
-          <Button size="small" color="primary" onClick={onRefrescarMovimientos} startIcon={<RefreshIcon />}>
-            Refrescar
           </Button>
           <Button
             size="small"
-            color="primary"
-            onClick={handleEliminarMovimientos}
-            startIcon={<DeleteIcon />}
-            disabled={Object.keys(rowSelection).length === 0}
+            variant="outlined"
+            onClick={() => setOpenAgregarGrupo(true)}
+            startIcon={<LibraryAddIcon sx={{ fontSize: 16 }} />}
           >
-            Eliminar
+            Agregar grupo
           </Button>
-          <Box sx={styles.toolBtn}>
-            <Button size="small" color="primary" onClick={handleExportCSV} startIcon={<FileDownloadIcon />}>
-              Exportar
-            </Button>
-          </Box>
-          <Divider orientation="vertical" flexItem sx={{ borderColor: 'var(--border-soft)' }} />
-          <Box sx={styles.sumaLabel}>
-            Suma parcial:
-            <Box component="span" className="num" sx={styles.sumaValue}>
-              {sumaFormateada}
+
+          {selectedIds.length > 0 && (
+            <Box sx={styles.bulkActions}>
+              <Box component="span" sx={styles.bulkText}>
+                <b>{selectedIds.length}</b> seleccionados ·{' '}
+                <span className="num">$ {transformNumberToCurrenty(sumaParcial, 0)}</span>
+              </Box>
+              <Button size="small" onClick={handleExportCSV} startIcon={<FileDownloadIcon sx={{ fontSize: 15 }} />} sx={styles.bulkButton}>
+                Exportar
+              </Button>
+              <Button
+                size="small"
+                onClick={handleEliminarMovimientos}
+                startIcon={<DeleteIcon sx={{ fontSize: 15 }} />}
+                sx={{ ...styles.bulkButton, color: 'var(--danger)', '&:hover': { backgroundColor: 'var(--danger-soft)' } }}
+              >
+                Eliminar
+              </Button>
             </Box>
-          </Box>
+          )}
+
+          <Box sx={styles.divider} />
+
+          <Tooltip title={hayDiasColapsados ? 'Expandir todos los días' : 'Contraer todos los días'}>
+            <IconButton size="small" aria-label="Expandir o contraer días" onClick={toggleExpandirDias}>
+              {hayDiasColapsados ? (
+                <KeyboardDoubleArrowDownIcon sx={{ fontSize: 18 }} />
+              ) : (
+                <KeyboardDoubleArrowUpIcon sx={{ fontSize: 18 }} />
+              )}
+            </IconButton>
+          </Tooltip>
+
+          <TextField
+            size="small"
+            value={filtro}
+            onChange={(event) => {
+              setFiltro(event.target.value);
+              expandirTodosLosDias();
+            }}
+            placeholder="Filtrar en el mes… (concepto, monto, comentario)"
+            sx={styles.filterInput}
+            slotProps={{
+              input: {
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <FilterListIcon sx={{ fontSize: 15, color: 'var(--text-tertiary)' }} />
+                  </InputAdornment>
+                ),
+              },
+            }}
+          />
+
+          <Tooltip title="Por defecto los movimientos a crédito no se muestran para no duplicar el gasto">
+            <Button
+              size="small"
+              variant="text"
+              onClick={() => {
+                setIncluirCredito((v) => !v);
+                expandirTodosLosDias();
+              }}
+              sx={{
+                height: 'var(--control-h-sm)',
+                fontSize: '12px',
+                color: incluirCredito ? 'var(--accent)' : 'var(--text-tertiary)',
+                backgroundColor: incluirCredito ? 'var(--accent-soft)' : 'transparent',
+              }}
+            >
+              Crédito
+            </Button>
+          </Tooltip>
+
           <Box sx={styles.spacer} />
+          <Box component="span" sx={styles.summary}>
+            {data.length} movimientos · {diasEnGrilla} días
+          </Box>
         </Box>
       );
     },
     enableExpanding: true,
     enableExpandAll: false,
     onExpandedChange: setExpanded,
-    enableRowActions: false,
     renderDetailPanel: ({ row }) => {
       if (editandoId !== row.id) {
         return null;
@@ -501,31 +597,25 @@ const MovimientosDelMesGrillaMRT = ({
       );
     },
     displayColumnDefOptions: {
-      'mrt-row-expand': {
-        header: '',
-        Cell: ({ row, table, staticRowIndex }) => {
-          if (!row.groupingColumnId) {
-            return null;
-          }
-          return (
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-              <MRT_ExpandButton row={row} table={table} staticRowIndex={staticRowIndex} />
-              <Tooltip title="Fecha">
-                <Box component="span">{String(row.groupingValue)}</Box>
-              </Tooltip>
-              <Box component="span">({row.subRows?.length})</Box>
-            </Box>
-          );
-        },
-      },
+      'mrt-row-select': { size: 36 },
+      'mrt-row-expand': { size: 28, header: '', Cell: () => null },
     },
     getRowId: (row) => row.id,
-    enableRowSelection: (row) => !row.getIsGrouped(),
+    enableRowSelection: true,
     onRowSelectionChange: setRowSelection,
     initialState: {
       density: 'compact',
-      columnFilters: [{ id: 'tipoDeGasto', value: TipoDeMovimientoGasto.Credito }],
-      columnFilterFns: { tipoDeGasto: 'notEquals' },
+      columnOrder: [
+        'mrt-row-select',
+        'mrt-row-expand',
+        'tipoDeGasto',
+        'categoria',
+        'concepto',
+        'monto',
+        'acciones',
+        'dia',
+      ],
+      columnVisibility: { dia: false },
     },
     state: {
       rowSelection,
@@ -533,10 +623,9 @@ const MovimientosDelMesGrillaMRT = ({
       expanded,
       isLoading,
     },
-    onGroupingChange: setGrouping,
-    muiDetailPanelProps: {
-      sx: { py: 0 },
-    },
+    onGroupingChange: () => {},
+    muiDetailPanelProps: { sx: { p: 0 } },
+    muiTableProps: { sx: styles.tableProps },
     muiTablePaperProps: {
       sx: styles.tablePaper,
       onKeyDown: (event) => {
@@ -556,7 +645,6 @@ const MovimientosDelMesGrillaMRT = ({
       height: 28,
       sx: styles.skeleton,
     },
-    muiTableHeadProps: { sx: styles.tableHead },
     muiTableBodyProps: { sx: styles.tableBody },
     muiTableBodyRowProps: ({ row, isDetailPanel }) => {
       if (isDetailPanel) {
@@ -564,13 +652,10 @@ const MovimientosDelMesGrillaMRT = ({
       }
       if (row.getIsGrouped()) {
         return {
-          sx: {
-            backgroundColor: 'var(--bg-elevated)',
-            '&:hover': { backgroundColor: 'var(--bg-elevated)' },
-          },
+          className: 'mrt-group-row',
+          onClick: () => row.toggleExpanded(),
         };
       }
-      const editando = editandoId === row.id;
       return {
         onDoubleClick: (event) => {
           if ((event.target as HTMLElement).closest('button, input, select, textarea, a')) {
@@ -578,11 +663,38 @@ const MovimientosDelMesGrillaMRT = ({
           }
           abrirPanel(row);
         },
-        sx: editando ? { display: 'none' } : styles.tableBodyRow,
+        sx: styles.tableBodyRow,
       };
     },
+    muiTableBodyCellProps: ({ row, column, table: tableInstance }) => {
+      if (!row.getIsGrouped()) {
+        return {};
+      }
+      if (column.id === 'mrt-row-expand') {
+        const dia = Number(row.groupingValue);
+        const nombreDia = diasDeLaSemana[new Date(Date.UTC(anio, mes, dia)).getUTCDay()] ?? '';
+        return {
+          colSpan: 4,
+          sx: styles.groupInfoCell,
+          children: (
+            <Box sx={styles.groupCell}>
+              <MRT_ExpandButton row={row} table={tableInstance} />
+              <Box component="span" sx={styles.groupDay}>
+                {String(row.groupingValue)}
+              </Box>
+              <Box component="span" sx={styles.groupMeta}>
+                {nombreDia} · {row.subRows?.length ?? 0} movimientos
+              </Box>
+            </Box>
+          ),
+        };
+      }
+      if (['tipoDeGasto', 'categoria', 'concepto', 'acciones'].includes(column.id)) {
+        return { sx: { display: 'none' } };
+      }
+      return {};
+    },
     muiTopToolbarProps: { sx: styles.topToolbar },
-    muiBottomToolbarProps: { sx: styles.bottomToolbar },
     renderBottomToolbar: false,
   });
 

@@ -39,19 +39,22 @@ Detalles:
 - **Tooltip “Otras”**: agrupado por categoría; categorías ordenadas por gasto desc; subcategorías dentro de cada categoría ordenadas por gasto desc; separador horizontal (`Divider`) entre categorías. Se abre por click (no hover), no se cierra por mouse-out, se cierra al click fuera; `maxHeight: 320` + `overflowY: auto`.
 - **Tipo de pago**: componente custom estilo mockup (barras horizontales Débito/Crédito/Efectivo con icono + monto + %), no pie/stack.
 
+### Step 3 — migración visual/comportamiento de grilla (hecho)
+Archivos: `MovimientosDelMesGrillaMRT.tsx`, `MovimientosDelMesGrillaMRT.styles.ts` (+ ajustes en `page.tsx`).
+- Adoptados `mrtTableProps` / `mrtTableStyleProps` / `MRT_SURFACE_PAGE` de `@/components/ui/table/mrtTable`; overrides en `styles.ts` para `tableLayout: 'fixed'` (sin scroll horizontal), anchos de columnas, `.paytype`, `.subtotal`, bulk y panel inline.
+- `maxWidth: 1500` en el root de `page.tsx`; cadena flex (`flex: 1; minHeight: 0`) y `overflowX: 'hidden' / overflowY: 'auto'` en el contenedor de tabla (solo scroll vertical, header sticky).
+- Toolbar estilo mockup: `Agregar`, `Agregar grupo`; bloque bulk al seleccionar (`N seleccionados · $ suma`, Exportar seleccionados, Eliminar); expand/collapse días; filtro único “Filtrar en el mes…” (concepto/categoría/monto/comentario); toggle `Crédito` (preserva el default de excluir crédito de Fase 2 y permite incluirlos); summary `N movimientos · N días`. Quitados `Refrescar` (ya en `PageHeader`) y `Exportar` siempre visible.
+- Columnas: select, expand/caret, Tipo de pago (pill icono+label), Categoría, Concepto (primario + comentario secundario), Monto (mono derecha + subtotal), Acciones hover (Editar / Eliminar). Sin `Duplicar` (ver Step 4).
+- Grouping por día: fila `.mrt-group-row` con colspan para `▾ Día · nombreDía · N movimientos`, subtotal en Monto y checkbox de grupo que selecciona todo el día.
+- Panel inline add/edit alineado al mockup (labels y estructura ya existentes en `FilaMovimientoPanel`, estilos adaptados).
+
 ## Pendiente (plan restante)
 
-### Step 3 — migración visual/comportamiento de grilla (MRT)
-Archivo principal: `src/components/Movimientos/MovimientosDelMesGrilla/MovimientosDelMesGrillaMRT.tsx` (+ estilos).
-- Adoptar estilos compartidos de tabla: `mrtTableProps`/`MRT_*` de `@/components/ui/table/mrtTable` (mantener overrides funcionales: grouping, sin paginación, expand/detail panel).
-- Toolbar estilo mockup: `Agregar`, `Agregar grupo`; bloque bulk al seleccionar (`N seleccionados · suma`, Exportar, Eliminar); expand/collapse días; filtro único “Filtrar en el mes…” (concepto/monto/comentario); summary `N movimientos · N días`.
-- Reconciliar con toolbar/built-ins de MRT (evitar doble toolbar/botones duplicados con header de página; hoy Refrescar/Exportar quedaron duplicados conceptualmente porque la grilla aún tiene su Exportar).
-- Columnas mockup: select, Tipo de pago (icono+label), Categoría, Concepto (primario + comentario secundario), Monto (mono, derecha), Acciones (hover: editar / duplicar / eliminar).
-- Acción **Duplicar**: no existe hoy; definir comportamiento (clonar en fila inline nueva / persistir copia) e implementar.
-- Mantener grouping por día/subtotal y checkbox de grupo; ajustar render de fila grupo/meta al mockup.
-- Alinear panel inline add/edit a mockup (labels/estructura visual).
-
-### Step 4 — limpieza MRT/Fase 3
+### Step 4 — Duplicar + limpieza MRT/Fase 3
+- Definir e implementar **Duplicar** (hoy no hay botón en la columna Acciones): clonar en fila inline nueva vs. persistir copia.
+- Confirmar Agregar grupo + Eliminar tras el refactor toolbar.
+- Eliminar legacy no usado (verificar con `rg` antes): `MovimientosDelMesGrilla.tsx` + `.styles.ts`, `components/Movimientos/GrillaToolbar/*`, `components/Movimientos/GastosProgressBar/*`, `components/Movimientos/StatsCluster/*` y exports en índices.
+- Mantener `@mui/x-data-grid` mientras siga usado por Presupuesto/Vencimientos.
 - Confirmar Agregar grupo + Eliminar siguen OK tras refactor toolbar.
 - Eliminar legacy no usado (verificar con `rg` antes): `MovimientosDelMesGrilla.tsx` + `.styles.ts`, `components/Movimientos/GrillaToolbar/*`, `components/Movimientos/GastosProgressBar/*`, `components/Movimientos/StatsCluster/*` y exports en índices.
 - Mantener `@mui/x-data-grid` mientras siga usado por Presupuesto/Vencimientos.
@@ -74,7 +77,7 @@ Archivo principal: `src/components/Movimientos/MovimientosDelMesGrilla/Movimient
   - `src/lib/presupuesto/tests/statusOf.pasado.test.ts`
   - `src/lib/presupuesto/tests/statusOf.sinDatos.test.ts`
   - `src/lib/presupuesto/tests/statusOf.umbrales.test.ts`
-- Sin smoke test visual en browser en esta sesión.
+- Smoke test en Chrome headless (CDP, 1600×900) tras Step 3: 164 movimientos · 23 días, filas de grupo con colspan=4 y subtotal, `scrollWidth === clientWidth` (sin scroll horizontal) y `scrollHeight > clientHeight` (solo scroll vertical), summary/filtro/toggle Crédito/selección de día/expand-collapse/Agregar verificados.
 
 ## Siguiente paso recomendado
 Retomar por **Step 3**: migrar `MovimientosDelMesGrillaMRT.tsx` al estilo/toolbar/columnas del mockup, empezando por integrar `mrtTableProps` y simplificar toolbar (evitar duplicación con header de página).

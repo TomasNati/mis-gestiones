@@ -21,8 +21,33 @@
   .hbar .val small { color: var(--text-tertiary); margin-left: 4px; font-size: 11px; }
   .table .concept-copy { opacity: 0; transition: opacity 0.12s var(--ease); vertical-align: middle; margin-left: 4px; }
   .table tr:hover .concept-copy { opacity: 1; }
-  .paytype { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px 0 5px; border-radius: var(--radius-sm); border: 1px solid var(--border-soft); background: var(--bg-elevated); font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
-  .paytype .icon { width: 13px; height: 13px; color: var(--text-tertiary); }
+  /* Tres variantes para elegir color de Tipo de pago (body[data-paytype-variant]). */
+  .paytype {
+    --pt-color: var(--text-secondary);
+    --pt-bg: var(--bg-elevated);
+    --pt-border: var(--border-soft);
+    --pt-icon: var(--text-tertiary);
+    display: inline-flex; align-items: center; gap: 6px; height: 22px;
+    padding: 0 8px 0 5px; border-radius: var(--radius-sm);
+    border: 1px solid var(--pt-border); background: var(--pt-bg);
+    font-size: 12px; color: var(--pt-color); white-space: nowrap;
+  }
+  .paytype .icon { width: 13px; height: 13px; color: var(--pt-icon); }
+
+  /* A · tinte a todo el pill con el tono base (default; misma receta que .pill.*) */
+  body[data-paytype-variant="a"] .paytype.debito   { --pt-color: var(--success); --pt-bg: var(--success-soft); --pt-border: var(--success-border); --pt-icon: var(--success); }
+  body[data-paytype-variant="a"] .paytype.efectivo { --pt-color: var(--accent);  --pt-bg: var(--accent-soft);  --pt-border: rgba(68, 147, 248, 0.4); --pt-icon: var(--accent); }
+  body[data-paytype-variant="a"] .paytype.credito  { --pt-color: #ab7ff8;        --pt-bg: var(--done-soft);    --pt-border: var(--done-border); --pt-icon: var(--done); }
+
+  /* B · tono claro de sintaxis sobre relleno tenue (default) */
+  body[data-paytype-variant="b"] .paytype.debito   { --pt-color: #7ee787; --pt-bg: rgba(46, 160, 67, 0.12);  --pt-border: rgba(63, 185, 80, 0.28);  --pt-icon: var(--success); }
+  body[data-paytype-variant="b"] .paytype.efectivo { --pt-color: #79c0ff; --pt-bg: rgba(68, 147, 248, 0.12); --pt-border: rgba(68, 147, 248, 0.28); --pt-icon: var(--accent); }
+  body[data-paytype-variant="b"] .paytype.credito  { --pt-color: #d2a8ff; --pt-bg: rgba(163, 113, 247, 0.12); --pt-border: rgba(163, 113, 247, 0.28); --pt-icon: var(--done); }
+
+  /* C · solo icono y borde coloreados, texto neutro */
+  body[data-paytype-variant="c"] .paytype.debito   { --pt-color: var(--text-primary); --pt-border: var(--success-border); --pt-icon: var(--success); }
+  body[data-paytype-variant="c"] .paytype.efectivo { --pt-color: var(--text-primary); --pt-border: rgba(68, 147, 248, 0.4); --pt-icon: var(--accent); }
+  body[data-paytype-variant="c"] .paytype.credito  { --pt-color: var(--text-primary); --pt-border: var(--done-border); --pt-icon: var(--done); }
   .group-table { width: 100%; border-collapse: collapse; font-size: 13px; }
   .group-table th { text-align: left; font-size: 11.5px; font-weight: 500; color: var(--text-tertiary); padding: 0 8px 8px 0; }
   .group-table td { padding: 4px 8px 4px 0; vertical-align: middle; }
@@ -31,7 +56,7 @@
   .month-total { font-size: 12px; color: var(--text-tertiary); }
 </style>
 </head>
-<body data-page="finanzas-movimientos">
+<body data-page="finanzas-movimientos" data-paytype-variant="a">
 <div class="main">
 <div class="page">
 
@@ -200,7 +225,7 @@
       </tr>
       <tr data-amount="7700">
         <td class="check"><label class="checkbox"><input type="checkbox"></label></td>
-        <td><span class="paytype"><i data-icon="banknote"></i>Efectivo</span></td>
+        <td><span class="paytype efectivo">Efectivo</span></td>
         <td class="dim">Diario</td>
         <td><span class="cell-primary">Comida</span><span class="cell-secondary">Oriente</span></td>
         <td class="num"><span class="cur">$</span>7.700</td>
@@ -208,7 +233,7 @@
       </tr>
       <tr data-amount="4500">
         <td class="check"><label class="checkbox"><input type="checkbox"></label></td>
-        <td><span class="paytype"><i data-icon="banknote"></i>Efectivo</span></td>
+        <td><span class="paytype efectivo">Efectivo</span></td>
         <td class="dim">Hijos</td>
         <td><span class="cell-primary">(Colegio-Extras) Kiosco</span></td>
         <td class="num"><span class="cur">$</span>4.500</td>
@@ -240,7 +265,7 @@
       </tr>
       <tr data-amount="253279">
         <td class="check"><label class="checkbox"><input type="checkbox"></label></td>
-        <td><span class="paytype"><i data-icon="landmark"></i>Débito</span></td>
+        <td><span class="paytype debito">Débito</span></td>
         <td class="dim">Servicios</td>
         <td><span class="cell-primary">Edese</span><span class="cell-secondary">Vencimiento 23/09 · pagado</span></td>
         <td class="num"><span class="cur">$</span>253.279</td>
@@ -255,7 +280,7 @@
       </tr>
       <tr data-amount="24765">
         <td class="check"><label class="checkbox"><input type="checkbox"></label></td>
-        <td><span class="paytype"><i data-icon="landmark"></i>Débito</span></td>
+        <td><span class="paytype debito">Débito</span></td>
         <td class="dim">Regalos</td>
         <td><span class="cell-primary">Regalos</span><span class="cell-secondary">Robux para Sofi por el día del estudiante. Confirmar monto</span></td>
         <td class="num"><span class="cur">$</span>24.765</td>
@@ -263,7 +288,7 @@
       </tr>
       <tr class="is-selected" data-amount="12100">
         <td class="check"><label class="checkbox"><input type="checkbox" checked></label></td>
-        <td><span class="paytype"><i data-icon="landmark"></i>Débito</span></td>
+        <td><span class="paytype debito">Débito</span></td>
         <td class="dim">Diario</td>
         <td><span class="cell-primary">Comida</span><span class="cell-secondary">Super Más</span></td>
         <td class="num"><span class="cur">$</span>12.100</td>
@@ -271,7 +296,7 @@
       </tr>
       <tr class="is-selected" data-amount="4000">
         <td class="check"><label class="checkbox"><input type="checkbox" checked></label></td>
-        <td><span class="paytype"><i data-icon="landmark"></i>Débito</span></td>
+        <td><span class="paytype debito">Débito</span></td>
         <td class="dim">Diario</td>
         <td><span class="cell-primary">Gaseosas</span><span class="cell-secondary">Super Más - Coca 2.25 L</span></td>
         <td class="num"><span class="cur">$</span>4.000</td>
@@ -279,7 +304,7 @@
       </tr>
       <tr data-amount="10500">
         <td class="check"><label class="checkbox"><input type="checkbox"></label></td>
-        <td><span class="paytype"><i data-icon="landmark"></i>Débito</span></td>
+        <td><span class="paytype debito">Débito</span></td>
         <td class="dim">Diario</td>
         <td><span class="cell-primary">Alcohol</span><span class="cell-secondary">Super Más</span></td>
         <td class="num"><span class="cur">$</span>10.500</td>
@@ -287,7 +312,7 @@
       </tr>
       <tr data-amount="17000">
         <td class="check"><label class="checkbox"><input type="checkbox"></label></td>
-        <td><span class="paytype"><i data-icon="landmark"></i>Débito</span></td>
+        <td><span class="paytype debito">Débito</span></td>
         <td class="dim">Educación</td>
         <td><span class="cell-primary">Materiales escuela</span><span class="cell-secondary">Cotillón, para la fiesta de los 80 y títere</span></td>
         <td class="num"><span class="cur">$</span>17.000</td>
@@ -295,7 +320,7 @@
       </tr>
       <tr data-amount="54000">
         <td class="check"><label class="checkbox"><input type="checkbox"></label></td>
-        <td><span class="paytype"><i data-icon="credit-card"></i>Crédito</span></td>
+        <td><span class="paytype credito">Crédito</span></td>
         <td class="dim">Salud</td>
         <td><span class="cell-primary">Farmacia</span><span class="cell-secondary">Farmacity - ibuprofeno y vitaminas</span></td>
         <td class="num"><span class="cur">$</span>54.000</td>
@@ -303,7 +328,7 @@
       </tr>
       <tr data-amount="25000">
         <td class="check"><label class="checkbox"><input type="checkbox"></label></td>
-        <td><span class="paytype"><i data-icon="banknote"></i>Efectivo</span></td>
+        <td><span class="paytype efectivo">Efectivo</span></td>
         <td class="dim">Hogar</td>
         <td><span class="cell-primary">Cosas para la casa</span><span class="cell-secondary">Arreglos y cambios de pila de relojes de Nati</span></td>
         <td class="num"><span class="cur">$</span>25.000</td>
@@ -311,7 +336,7 @@
       </tr>
       <tr data-amount="3000">
         <td class="check"><label class="checkbox"><input type="checkbox"></label></td>
-        <td><span class="paytype"><i data-icon="banknote"></i>Efectivo</span></td>
+        <td><span class="paytype efectivo">Efectivo</span></td>
         <td class="dim">Hogar</td>
         <td><span class="cell-primary">Cosas para la casa</span><span class="cell-secondary">Separadores</span></td>
         <td class="num"><span class="cur">$</span>3.000</td>
@@ -319,7 +344,7 @@
       </tr>
       <tr data-amount="2600">
         <td class="check"><label class="checkbox"><input type="checkbox"></label></td>
-        <td><span class="paytype"><i data-icon="banknote"></i>Efectivo</span></td>
+        <td><span class="paytype efectivo">Efectivo</span></td>
         <td class="dim">Transporte</td>
         <td><span class="cell-primary">Taxi</span></td>
         <td class="num"><span class="cur">$</span>2.600</td>
@@ -327,7 +352,7 @@
       </tr>
       <tr data-amount="1000">
         <td class="check"><label class="checkbox"><input type="checkbox"></label></td>
-        <td><span class="paytype"><i data-icon="banknote"></i>Efectivo</span></td>
+        <td><span class="paytype efectivo">Efectivo</span></td>
         <td class="dim">Diario</td>
         <td><span class="cell-primary">Comida</span><span class="cell-secondary">Kiosco Urquiza · 6 medialunas</span></td>
         <td class="num"><span class="cur">$</span>1.000</td>
@@ -342,7 +367,7 @@
       </tr>
       <tr data-amount="86450">
         <td class="check"><label class="checkbox"><input type="checkbox"></label></td>
-        <td><span class="paytype"><i data-icon="landmark"></i>Débito</span></td>
+        <td><span class="paytype debito">Débito</span></td>
         <td class="dim">Diario</td>
         <td><span class="cell-primary">Supermercado</span><span class="cell-secondary">Changomás · compra semanal</span></td>
         <td class="num"><span class="cur">$</span>86.450</td>
@@ -350,7 +375,7 @@
       </tr>
       <tr data-amount="9990">
         <td class="check"><label class="checkbox"><input type="checkbox"></label></td>
-        <td><span class="paytype"><i data-icon="credit-card"></i>Crédito</span></td>
+        <td><span class="paytype credito">Crédito</span></td>
         <td class="dim">Entretenimiento</td>
         <td><span class="cell-primary">Netflix</span></td>
         <td class="num"><span class="cur">$</span>9.990</td>
@@ -358,7 +383,7 @@
       </tr>
       <tr data-amount="45000">
         <td class="check"><label class="checkbox"><input type="checkbox"></label></td>
-        <td><span class="paytype"><i data-icon="credit-card"></i>Crédito</span></td>
+        <td><span class="paytype credito">Crédito</span></td>
         <td class="dim">Auto</td>
         <td><span class="cell-primary">Nafta</span><span class="cell-secondary">YPF</span></td>
         <td class="num"><span class="cur">$</span>45.000</td>
@@ -373,7 +398,7 @@
       </tr>
       <tr class="is-hidden" data-amount="103370">
         <td class="check"><label class="checkbox"><input type="checkbox"></label></td>
-        <td><span class="paytype"><i data-icon="landmark"></i>Débito</span></td>
+        <td><span class="paytype debito">Débito</span></td>
         <td class="dim">Servicios</td>
         <td><span class="cell-primary">Personal</span></td>
         <td class="num"><span class="cur">$</span>103.370</td>
@@ -381,7 +406,7 @@
       </tr>
       <tr class="is-hidden" data-amount="240000">
         <td class="check"><label class="checkbox"><input type="checkbox"></label></td>
-        <td><span class="paytype"><i data-icon="landmark"></i>Débito</span></td>
+        <td><span class="paytype debito">Débito</span></td>
         <td class="dim">Hijos</td>
         <td><span class="cell-primary">Colegio</span><span class="cell-secondary">Cuota septiembre</span></td>
         <td class="num"><span class="cur">$</span>240.000</td>
@@ -396,7 +421,7 @@
       </tr>
       <tr data-amount="38900">
         <td class="check"><label class="checkbox"><input type="checkbox"></label></td>
-        <td><span class="paytype"><i data-icon="landmark"></i>Débito</span></td>
+        <td><span class="paytype debito">Débito</span></td>
         <td class="dim">Diario</td>
         <td><span class="cell-primary">Restaurants</span><span class="cell-secondary">Cena con los chicos</span></td>
         <td class="num"><span class="cur">$</span>38.900</td>
@@ -404,7 +429,7 @@
       </tr>
       <tr data-amount="21500">
         <td class="check"><label class="checkbox"><input type="checkbox"></label></td>
-        <td><span class="paytype"><i data-icon="banknote"></i>Efectivo</span></td>
+        <td><span class="paytype efectivo">Efectivo</span></td>
         <td class="dim">Hijos</td>
         <td><span class="cell-primary">Deportes y juegos</span><span class="cell-secondary">Cuota tenis Tomi</span></td>
         <td class="num"><span class="cur">$</span>21.500</td>
@@ -412,7 +437,7 @@
       </tr>
       <tr data-amount="14200">
         <td class="check"><label class="checkbox"><input type="checkbox"></label></td>
-        <td><span class="paytype"><i data-icon="credit-card"></i>Crédito</span></td>
+        <td><span class="paytype credito">Crédito</span></td>
         <td class="dim">Servicios Online</td>
         <td><span class="cell-primary">Spotify</span><span class="cell-secondary">Plan familiar</span></td>
         <td class="num"><span class="cur">$</span>14.200</td>
@@ -420,7 +445,7 @@
       </tr>
       <tr data-amount="18640">
         <td class="check"><label class="checkbox"><input type="checkbox"></label></td>
-        <td><span class="paytype"><i data-icon="landmark"></i>Débito</span></td>
+        <td><span class="paytype debito">Débito</span></td>
         <td class="dim">Diario</td>
         <td><span class="cell-primary">Productos personales</span><span class="cell-secondary">Farmacity</span></td>
         <td class="num"><span class="cur">$</span>18.640</td>
@@ -428,7 +453,7 @@
       </tr>
       <tr data-amount="5000">
         <td class="check"><label class="checkbox"><input type="checkbox"></label></td>
-        <td><span class="paytype"><i data-icon="banknote"></i>Efectivo</span></td>
+        <td><span class="paytype efectivo">Efectivo</span></td>
         <td class="dim">Hijos</td>
         <td><span class="cell-primary">(Colegio-Extras) Kiosco</span></td>
         <td class="num"><span class="cur">$</span>5.000</td>

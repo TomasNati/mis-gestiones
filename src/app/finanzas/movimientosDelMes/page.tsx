@@ -203,48 +203,61 @@ const MovimientosDelMes = () => {
   }, [movimientos, totalMensualEstimado, anioYMes.anio, mesIndex]);
 
   return (
-    <Box>
-      <PageHeader
-        crumbs={[{ label: 'Finanzas', href: '/finanzas' }, { label: 'Movimientos del mes' }]}
-        actions={
-          <>
-            <Button
-              size="small"
-              variant={mostrandoGraficos ? 'contained' : 'text'}
-              color="inherit"
-              startIcon={<BarChartIcon sx={{ fontSize: 16 }} />}
-              onClick={() => setMostrandoGraficos((v) => !v)}
-              sx={{
-                textTransform: 'none',
-                fontSize: 13,
-                color: mostrandoGraficos ? 'var(--text-primary)' : 'var(--text-secondary)',
-                bgcolor: mostrandoGraficos ? 'var(--bg-row-hover)' : 'transparent',
-                boxShadow: 'none',
-              }}
-            >
-              Gráficos
-            </Button>
-            <Button
-              size="small"
-              variant="text"
-              color="inherit"
-              startIcon={<RefreshIcon sx={{ fontSize: 16 }} />}
-              onClick={onRefrescarMovimientos}
-              sx={{ textTransform: 'none', fontSize: 13, color: 'var(--text-secondary)' }}
-            >
-              Refrescar
-            </Button>
-          </>
-        }
-      />
+    <Box
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100%',
+        minHeight: 0,
+        maxWidth: 1500,
+        overflow: 'hidden',
+      }}
+    >
+      <Box sx={{ flexShrink: 0 }}>
+        <PageHeader
+          crumbs={[{ label: 'Finanzas', href: '/finanzas' }, { label: 'Movimientos del mes' }]}
+          actions={
+            <>
+              <Button
+                size="small"
+                variant={mostrandoGraficos ? 'contained' : 'text'}
+                color="inherit"
+                startIcon={<BarChartIcon sx={{ fontSize: 16 }} />}
+                onClick={() => setMostrandoGraficos((v) => !v)}
+                sx={{
+                  textTransform: 'none',
+                  fontSize: 13,
+                  color: mostrandoGraficos ? 'var(--text-primary)' : 'var(--text-secondary)',
+                  bgcolor: mostrandoGraficos ? 'var(--bg-row-hover)' : 'transparent',
+                  boxShadow: 'none',
+                }}
+              >
+                Gráficos
+              </Button>
+              <Button
+                size="small"
+                variant="text"
+                color="inherit"
+                startIcon={<RefreshIcon sx={{ fontSize: 16 }} />}
+                onClick={onRefrescarMovimientos}
+                sx={{ textTransform: 'none', fontSize: 13, color: 'var(--text-secondary)' }}
+              >
+                Refrescar
+              </Button>
+            </>
+          }
+        />
+      </Box>
 
-      <SeleccionadorPeriodo
-        key={anioYMes.anio}
-        anio={anioYMes.anio}
-        mes={anioYMes.mes}
-        setMesYAnio={oneMesYAnioChanged}
-        mesesExclusivos
-      />
+      <Box sx={{ flexShrink: 0 }}>
+        <SeleccionadorPeriodo
+          key={anioYMes.anio}
+          anio={anioYMes.anio}
+          mes={anioYMes.mes}
+          setMesYAnio={oneMesYAnioChanged}
+          mesesExclusivos
+        />
+      </Box>
 
       {mostrarInformacion && (
         <>
@@ -257,6 +270,7 @@ const MovimientosDelMes = () => {
                 px: 'var(--gutter)',
                 py: '16px',
                 borderBottom: '1px solid var(--border-soft)',
+                flexShrink: 0,
               }}
             >
               <ChartPanel title="Gasto acumulado" hint="Real vs. presupuesto ideal">
@@ -276,19 +290,23 @@ const MovimientosDelMes = () => {
             </Box>
           )}
 
-          <StatsCluster items={stats} />
+          <Box sx={{ flexShrink: 0 }}>
+            <StatsCluster items={stats} />
+          </Box>
 
-          <MovimientosDelMesGrillaMRT
-            movimientos={movimientos}
-            anio={anioYMes.anio}
-            mes={mesIndex}
-            totalMensualEstimado={totalMensualEstimado || 0}
-            isLoading={movimientosQuery.isFetching}
-            onMovimientoActualizado={onMovimientoActualizado}
-            onMovimientosEliminados={onMovimientosEliminados}
-            onRefrescarMovimientos={onRefrescarMovimientos}
-            onCrearGrupoMovimientos={onCrearGrupoMovimientos}
-          />
+          <Box sx={{ flex: 1, minHeight: 0, display: 'flex' }}>
+            <MovimientosDelMesGrillaMRT
+              movimientos={movimientos}
+              anio={anioYMes.anio}
+              mes={mesIndex}
+              totalMensualEstimado={totalMensualEstimado || 0}
+              isLoading={movimientosQuery.isFetching}
+              onMovimientoActualizado={onMovimientoActualizado}
+              onMovimientosEliminados={onMovimientosEliminados}
+              onRefrescarMovimientos={onRefrescarMovimientos}
+              onCrearGrupoMovimientos={onCrearGrupoMovimientos}
+            />
+          </Box>
         </>
       )}
       <Notificacion configuracionProp={configNotificacion} />
