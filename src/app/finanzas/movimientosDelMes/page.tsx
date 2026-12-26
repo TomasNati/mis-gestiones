@@ -161,13 +161,14 @@ const MovimientosDelMes = () => {
   };
 
   return (
-    <Box>
+    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, overflow: 'hidden' }}>
       {/* Top bar */}
       <Box
         sx={{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
+          flexShrink: 0,
           px: '28px',
           pt: '20px',
           pb: '16px',
@@ -195,13 +196,15 @@ const MovimientosDelMes = () => {
       </Box>
 
       {/* Month tabs + year selector */}
-      <SeleccionadorPeriodo
-        key={anioYMes.anio}
-        anio={anioYMes.anio}
-        mes={anioYMes.mes}
-        setMesYAnio={oneMesYAnioChanged}
-        mesesExclusivos
-      />
+      <Box sx={{ flexShrink: 0 }}>
+        <SeleccionadorPeriodo
+          key={anioYMes.anio}
+          anio={anioYMes.anio}
+          mes={anioYMes.mes}
+          setMesYAnio={oneMesYAnioChanged}
+          mesesExclusivos
+        />
+      </Box>
 
       {mostrarInformacion && (
         <>
@@ -212,6 +215,7 @@ const MovimientosDelMes = () => {
                 display: 'flex',
                 justifyContent: 'space-evenly',
                 alignItems: 'center',
+                flexShrink: 0,
                 py: '16px',
               }}
             >
@@ -219,7 +223,7 @@ const MovimientosDelMes = () => {
               <CrecimientoDeGastosEnElMes movimientos={movimientos} totalEstimado={totalMensualEstimado} />
             </Box>
           )}
-          <Divider sx={{ borderColor: 'var(--border-soft)' }}>
+          <Divider sx={{ borderColor: 'var(--border-soft)', flexShrink: 0 }}>
             <IconButton onClick={() => setMostrandoGraficos((v) => !v)} sx={{ color: 'var(--text-tertiary)' }}>
               {mostrandoGraficos ? <ExpandLess /> : <ExpandMore />}
             </IconButton>
@@ -231,25 +235,29 @@ const MovimientosDelMes = () => {
               Equivalencia del mockup finanzas-movimientos.html:
               Presupuesto / Ingresos / Egresos (danger) / Balance (accent) / Presupuesto usado /
               Vencimientos pendientes (attention). */}
-          <StatsCluster
-            presupuesto={totalMensualEstimado || 0}
-            gastado={movimientos.reduce((acc, mov) => acc + (mov.monto || 0), 0)}
-            pt="0"
-          />
+          <Box sx={{ flexShrink: 0 }}>
+            <StatsCluster
+              presupuesto={totalMensualEstimado || 0}
+              gastado={movimientos.reduce((acc, mov) => acc + (mov.monto || 0), 0)}
+              pt="0"
+            />
+          </Box>
 
           {/* Data grid with integrated toolbar */}
-          <MovimientosDelMesGrillaMRT
-            movimientos={movimientos}
-            anio={anioYMes.anio}
-            mes={months.indexOf(anioYMes.mes)}
-            totalMensualEstimado={totalMensualEstimado || 0}
-            isLoading={movimientosQuery.isFetching}
-            leftSeparator
-            onMovimientoActualizado={onMovimientoActualizado}
-            onMovimientosEliminados={onMovimientosEliminados}
-            onRefrescarMovimientos={onRefrescarMovimientos}
-            onCrearGrupoMovimientos={onCrearGrupoMovimientos}
-          />
+          <Box sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+            <MovimientosDelMesGrillaMRT
+              movimientos={movimientos}
+              anio={anioYMes.anio}
+              mes={months.indexOf(anioYMes.mes)}
+              totalMensualEstimado={totalMensualEstimado || 0}
+              isLoading={movimientosQuery.isFetching}
+              leftSeparator
+              onMovimientoActualizado={onMovimientoActualizado}
+              onMovimientosEliminados={onMovimientosEliminados}
+              onRefrescarMovimientos={onRefrescarMovimientos}
+              onCrearGrupoMovimientos={onCrearGrupoMovimientos}
+            />
+          </Box>
         </>
       )}
       <Notificacion configuracionProp={configNotificacion} />
