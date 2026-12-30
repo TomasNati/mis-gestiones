@@ -95,9 +95,6 @@ const FilaMovimientoPanel = ({
         }
       }}
     >
-      <Box component="div" sx={styles.filaPanelTitulo}>
-        {esNuevo ? 'Agregando movimiento' : 'Editando movimiento'}
-      </Box>
       <Box sx={styles.filaPanelCampos}>
         <Box ref={fechaRef} sx={styles.filaCampoDia}>
           <Fecha

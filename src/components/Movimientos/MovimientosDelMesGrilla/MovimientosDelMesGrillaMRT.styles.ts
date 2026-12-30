@@ -32,7 +32,6 @@ interface MovimientosDelMesGrillaMRTStyles {
   summary: SxProps;
   filaPanel: SxProps;
   panelesAgregar: SxProps;
-  filaPanelTitulo: SxProps;
   filaPanelCampos: SxProps;
   filaCampoDia: SxProps;
   filaCampoMonto: SxProps;
@@ -239,8 +238,7 @@ export const styles: MovimientosDelMesGrillaMRTStyles = {
   filaPanel: {
     display: 'flex',
     flexDirection: 'column',
-    gap: '10px',
-    p: '14px var(--gutter)',
+    p: '10px var(--gutter)',
     backgroundColor: 'var(--bg-panel)',
     borderTop: '1px solid var(--accent)',
     borderBottom: '1px solid var(--accent)',
@@ -251,11 +249,6 @@ export const styles: MovimientosDelMesGrillaMRTStyles = {
     backgroundColor: 'var(--bg-panel)',
     flexShrink: 0,
   },
-  filaPanelTitulo: {
-    typography: 'caption',
-    color: 'var(--accent)',
-    fontWeight: 500,
-  },
   filaPanelCampos: {
     display: 'flex',
     flexWrap: 'nowrap',
@@ -264,8 +257,9 @@ export const styles: MovimientosDelMesGrillaMRTStyles = {
   },
   filaCampoDia: {
     flex: '0 0 auto',
-    width: '75px',
-    '& .MuiInputBase-root': { width: '100%' },
+    width: '56px',
+    '& .MuiInputBase-root': { width: '100%', padding: '8.5px 4px' },
+    '& .MuiInputBase-input': { fontSize: '13px', padding: 0 },
   },
   filaCampoMonto: {
     flex: '0 0 auto',
