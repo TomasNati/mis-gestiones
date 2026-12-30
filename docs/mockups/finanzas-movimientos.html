@@ -52,8 +52,20 @@
   .group-table th { text-align: left; font-size: 11.5px; font-weight: 500; color: var(--text-tertiary); padding: 0 8px 8px 0; }
   .group-table td { padding: 4px 8px 4px 0; vertical-align: middle; }
   .group-table td:last-child, .group-table th:last-child { padding-right: 0; width: 1%; }
-  .filter-input { width: 280px; }
+  .filter-input { width: 240px; }
   .month-total { font-size: 12px; color: var(--text-tertiary); }
+  .filters-bar { min-height: 48px; padding-top: 8px; padding-bottom: 8px; }
+  .filters-popover { min-width: 320px; max-width: 360px; left: 0; right: auto; }
+  .filter-group { padding: 8px 12px; }
+  .filter-group + .filter-group { border-top: 1px solid var(--border-muted); }
+  .filter-group-title { font-size: 11px; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-tertiary); margin-bottom: 6px; }
+  .filter-options { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+  .filter-options .checkbox { font-size: 12.5px; }
+  .filters-popover .input { width: 100%; }
+  .filter-trigger .caret { color: var(--text-tertiary); }
+  .filter-trigger .badge { margin-left: 2px; }
+  .badge[hidden] { display: none; }
+  .filter-chips:empty { display: none; }
 </style>
 </head>
 <body data-page="finanzas-movimientos" data-paytype-variant="a">
@@ -174,9 +186,43 @@
     </span>
     <span class="divider"></span>
     <button class="icon-btn" type="button" title="Contraer todos los días"><i data-icon="chevrons-up"></i></button>
-    <label class="input sm filter-input"><span class="prefix"><i data-icon="filter"></i></span><input type="text" placeholder="Filtrar en el mes… (concepto, monto, comentario)"></label>
     <span class="spacer"></span>
     <span class="summary">96 movimientos · 22 días</span>
+  </div>
+
+  <div class="toolbar filters-bar">
+    <div class="popover-anchor">
+      <button class="btn sm filter-trigger" type="button" data-popover="#filtrosPopover" aria-haspopup="dialog" aria-expanded="false">
+        <i data-icon="filter"></i> Filtros
+        <span class="badge accent" data-filter-count hidden>0</span>
+        <i data-icon="chevron-down" class="caret"></i>
+      </button>
+      <div class="popover filters-popover" id="filtrosPopover" role="dialog" aria-label="Filtros de movimientos">
+        <div class="popover-header">
+          <span><b>Filtros</b> · combiná los criterios</span>
+          <button class="btn xs ghost" type="button" data-filter-clear>Limpiar</button>
+        </div>
+        <div class="filter-group">
+          <div class="filter-group-title">Tipo de pago</div>
+          <div class="filter-options">
+            <label class="checkbox"><input type="checkbox" data-facet="tipoDePago" value="Efectivo"> Efectivo</label>
+            <label class="checkbox"><input type="checkbox" data-facet="tipoDePago" value="Débito"> Débito</label>
+            <label class="checkbox"><input type="checkbox" data-facet="tipoDePago" value="Crédito"> Crédito</label>
+          </div>
+        </div>
+        <div class="filter-group">
+          <div class="filter-group-title">Categoría</div>
+          <label class="input sm"><span class="prefix"><i data-icon="search"></i></span><input type="text" data-filter-input="categoria" placeholder="Buscar categoría…"></label>
+        </div>
+        <div class="filter-group">
+          <div class="filter-group-title">Subcategoría</div>
+          <label class="input sm"><span class="prefix"><i data-icon="search"></i></span><input type="text" data-filter-input="subcategoria" placeholder="Buscar subcategoría…"></label>
+        </div>
+      </div>
+    </div>
+    <div class="chips filter-chips" data-filter-chips></div>
+    <span class="spacer"></span>
+    <label class="input sm filter-input"><span class="prefix"><i data-icon="search"></i></span><input type="text" data-filter-comentarios placeholder="Filtrar comentarios…" aria-label="Filtrar por comentarios"></label>
   </div>
 
   <div class="table-wrap">
@@ -225,7 +271,7 @@
       </tr>
       <tr data-amount="7700">
         <td class="check"><label class="checkbox"><input type="checkbox"></label></td>
-        <td><span class="paytype efectivo">Efectivo</span></td>
+        <td><span class="paytype efectivo"><i data-icon="banknote"></i>Efectivo</span></td>
         <td class="dim">Diario</td>
         <td><span class="cell-primary">Comida</span><span class="cell-secondary">Oriente</span></td>
         <td class="num"><span class="cur">$</span>7.700</td>
@@ -233,7 +279,7 @@
       </tr>
       <tr data-amount="4500">
         <td class="check"><label class="checkbox"><input type="checkbox"></label></td>
-        <td><span class="paytype efectivo">Efectivo</span></td>
+        <td><span class="paytype efectivo"><i data-icon="banknote"></i>Efectivo</span></td>
         <td class="dim">Hijos</td>
         <td><span class="cell-primary">(Colegio-Extras) Kiosco</span></td>
         <td class="num"><span class="cur">$</span>4.500</td>
@@ -265,7 +311,7 @@
       </tr>
       <tr data-amount="253279">
         <td class="check"><label class="checkbox"><input type="checkbox"></label></td>
-        <td><span class="paytype debito">Débito</span></td>
+        <td><span class="paytype debito"><i data-icon="landmark"></i>Débito</span></td>
         <td class="dim">Servicios</td>
         <td><span class="cell-primary">Edese</span><span class="cell-secondary">Vencimiento 23/09 · pagado</span></td>
         <td class="num"><span class="cur">$</span>253.279</td>
@@ -280,7 +326,7 @@
       </tr>
       <tr data-amount="24765">
         <td class="check"><label class="checkbox"><input type="checkbox"></label></td>
-        <td><span class="paytype debito">Débito</span></td>
+        <td><span class="paytype debito"><i data-icon="landmark"></i>Débito</span></td>
         <td class="dim">Regalos</td>
         <td><span class="cell-primary">Regalos</span><span class="cell-secondary">Robux para Sofi por el día del estudiante. Confirmar monto</span></td>
         <td class="num"><span class="cur">$</span>24.765</td>
@@ -288,7 +334,7 @@
       </tr>
       <tr class="is-selected" data-amount="12100">
         <td class="check"><label class="checkbox"><input type="checkbox" checked></label></td>
-        <td><span class="paytype debito">Débito</span></td>
+        <td><span class="paytype debito"><i data-icon="landmark"></i>Débito</span></td>
         <td class="dim">Diario</td>
         <td><span class="cell-primary">Comida</span><span class="cell-secondary">Super Más</span></td>
         <td class="num"><span class="cur">$</span>12.100</td>
@@ -296,7 +342,7 @@
       </tr>
       <tr class="is-selected" data-amount="4000">
         <td class="check"><label class="checkbox"><input type="checkbox" checked></label></td>
-        <td><span class="paytype debito">Débito</span></td>
+        <td><span class="paytype debito"><i data-icon="landmark"></i>Débito</span></td>
         <td class="dim">Diario</td>
         <td><span class="cell-primary">Gaseosas</span><span class="cell-secondary">Super Más - Coca 2.25 L</span></td>
         <td class="num"><span class="cur">$</span>4.000</td>
@@ -304,7 +350,7 @@
       </tr>
       <tr data-amount="10500">
         <td class="check"><label class="checkbox"><input type="checkbox"></label></td>
-        <td><span class="paytype debito">Débito</span></td>
+        <td><span class="paytype debito"><i data-icon="landmark"></i>Débito</span></td>
         <td class="dim">Diario</td>
         <td><span class="cell-primary">Alcohol</span><span class="cell-secondary">Super Más</span></td>
         <td class="num"><span class="cur">$</span>10.500</td>
@@ -312,7 +358,7 @@
       </tr>
       <tr data-amount="17000">
         <td class="check"><label class="checkbox"><input type="checkbox"></label></td>
-        <td><span class="paytype debito">Débito</span></td>
+        <td><span class="paytype debito"><i data-icon="landmark"></i>Débito</span></td>
         <td class="dim">Educación</td>
         <td><span class="cell-primary">Materiales escuela</span><span class="cell-secondary">Cotillón, para la fiesta de los 80 y títere</span></td>
         <td class="num"><span class="cur">$</span>17.000</td>
@@ -320,7 +366,7 @@
       </tr>
       <tr data-amount="54000">
         <td class="check"><label class="checkbox"><input type="checkbox"></label></td>
-        <td><span class="paytype credito">Crédito</span></td>
+        <td><span class="paytype credito"><i data-icon="credit-card"></i>Crédito</span></td>
         <td class="dim">Salud</td>
         <td><span class="cell-primary">Farmacia</span><span class="cell-secondary">Farmacity - ibuprofeno y vitaminas</span></td>
         <td class="num"><span class="cur">$</span>54.000</td>
@@ -328,7 +374,7 @@
       </tr>
       <tr data-amount="25000">
         <td class="check"><label class="checkbox"><input type="checkbox"></label></td>
-        <td><span class="paytype efectivo">Efectivo</span></td>
+        <td><span class="paytype efectivo"><i data-icon="banknote"></i>Efectivo</span></td>
         <td class="dim">Hogar</td>
         <td><span class="cell-primary">Cosas para la casa</span><span class="cell-secondary">Arreglos y cambios de pila de relojes de Nati</span></td>
         <td class="num"><span class="cur">$</span>25.000</td>
@@ -336,7 +382,7 @@
       </tr>
       <tr data-amount="3000">
         <td class="check"><label class="checkbox"><input type="checkbox"></label></td>
-        <td><span class="paytype efectivo">Efectivo</span></td>
+        <td><span class="paytype efectivo"><i data-icon="banknote"></i>Efectivo</span></td>
         <td class="dim">Hogar</td>
         <td><span class="cell-primary">Cosas para la casa</span><span class="cell-secondary">Separadores</span></td>
         <td class="num"><span class="cur">$</span>3.000</td>
@@ -344,7 +390,7 @@
       </tr>
       <tr data-amount="2600">
         <td class="check"><label class="checkbox"><input type="checkbox"></label></td>
-        <td><span class="paytype efectivo">Efectivo</span></td>
+        <td><span class="paytype efectivo"><i data-icon="banknote"></i>Efectivo</span></td>
         <td class="dim">Transporte</td>
         <td><span class="cell-primary">Taxi</span></td>
         <td class="num"><span class="cur">$</span>2.600</td>
@@ -352,7 +398,7 @@
       </tr>
       <tr data-amount="1000">
         <td class="check"><label class="checkbox"><input type="checkbox"></label></td>
-        <td><span class="paytype efectivo">Efectivo</span></td>
+        <td><span class="paytype efectivo"><i data-icon="banknote"></i>Efectivo</span></td>
         <td class="dim">Diario</td>
         <td><span class="cell-primary">Comida</span><span class="cell-secondary">Kiosco Urquiza · 6 medialunas</span></td>
         <td class="num"><span class="cur">$</span>1.000</td>
@@ -367,7 +413,7 @@
       </tr>
       <tr data-amount="86450">
         <td class="check"><label class="checkbox"><input type="checkbox"></label></td>
-        <td><span class="paytype debito">Débito</span></td>
+        <td><span class="paytype debito"><i data-icon="landmark"></i>Débito</span></td>
         <td class="dim">Diario</td>
         <td><span class="cell-primary">Supermercado</span><span class="cell-secondary">Changomás · compra semanal</span></td>
         <td class="num"><span class="cur">$</span>86.450</td>
@@ -375,7 +421,7 @@
       </tr>
       <tr data-amount="9990">
         <td class="check"><label class="checkbox"><input type="checkbox"></label></td>
-        <td><span class="paytype credito">Crédito</span></td>
+        <td><span class="paytype credito"><i data-icon="credit-card"></i>Crédito</span></td>
         <td class="dim">Entretenimiento</td>
         <td><span class="cell-primary">Netflix</span></td>
         <td class="num"><span class="cur">$</span>9.990</td>
@@ -383,7 +429,7 @@
       </tr>
       <tr data-amount="45000">
         <td class="check"><label class="checkbox"><input type="checkbox"></label></td>
-        <td><span class="paytype credito">Crédito</span></td>
+        <td><span class="paytype credito"><i data-icon="credit-card"></i>Crédito</span></td>
         <td class="dim">Auto</td>
         <td><span class="cell-primary">Nafta</span><span class="cell-secondary">YPF</span></td>
         <td class="num"><span class="cur">$</span>45.000</td>
@@ -398,7 +444,7 @@
       </tr>
       <tr class="is-hidden" data-amount="103370">
         <td class="check"><label class="checkbox"><input type="checkbox"></label></td>
-        <td><span class="paytype debito">Débito</span></td>
+        <td><span class="paytype debito"><i data-icon="landmark"></i>Débito</span></td>
         <td class="dim">Servicios</td>
         <td><span class="cell-primary">Personal</span></td>
         <td class="num"><span class="cur">$</span>103.370</td>
@@ -406,7 +452,7 @@
       </tr>
       <tr class="is-hidden" data-amount="240000">
         <td class="check"><label class="checkbox"><input type="checkbox"></label></td>
-        <td><span class="paytype debito">Débito</span></td>
+        <td><span class="paytype debito"><i data-icon="landmark"></i>Débito</span></td>
         <td class="dim">Hijos</td>
         <td><span class="cell-primary">Colegio</span><span class="cell-secondary">Cuota septiembre</span></td>
         <td class="num"><span class="cur">$</span>240.000</td>
@@ -421,7 +467,7 @@
       </tr>
       <tr data-amount="38900">
         <td class="check"><label class="checkbox"><input type="checkbox"></label></td>
-        <td><span class="paytype debito">Débito</span></td>
+        <td><span class="paytype debito"><i data-icon="landmark"></i>Débito</span></td>
         <td class="dim">Diario</td>
         <td><span class="cell-primary">Restaurants</span><span class="cell-secondary">Cena con los chicos</span></td>
         <td class="num"><span class="cur">$</span>38.900</td>
@@ -429,7 +475,7 @@
       </tr>
       <tr data-amount="21500">
         <td class="check"><label class="checkbox"><input type="checkbox"></label></td>
-        <td><span class="paytype efectivo">Efectivo</span></td>
+        <td><span class="paytype efectivo"><i data-icon="banknote"></i>Efectivo</span></td>
         <td class="dim">Hijos</td>
         <td><span class="cell-primary">Deportes y juegos</span><span class="cell-secondary">Cuota tenis Tomi</span></td>
         <td class="num"><span class="cur">$</span>21.500</td>
@@ -437,7 +483,7 @@
       </tr>
       <tr data-amount="14200">
         <td class="check"><label class="checkbox"><input type="checkbox"></label></td>
-        <td><span class="paytype credito">Crédito</span></td>
+        <td><span class="paytype credito"><i data-icon="credit-card"></i>Crédito</span></td>
         <td class="dim">Servicios Online</td>
         <td><span class="cell-primary">Spotify</span><span class="cell-secondary">Plan familiar</span></td>
         <td class="num"><span class="cur">$</span>14.200</td>
@@ -445,7 +491,7 @@
       </tr>
       <tr data-amount="18640">
         <td class="check"><label class="checkbox"><input type="checkbox"></label></td>
-        <td><span class="paytype debito">Débito</span></td>
+        <td><span class="paytype debito"><i data-icon="landmark"></i>Débito</span></td>
         <td class="dim">Diario</td>
         <td><span class="cell-primary">Productos personales</span><span class="cell-secondary">Farmacity</span></td>
         <td class="num"><span class="cur">$</span>18.640</td>
@@ -453,7 +499,7 @@
       </tr>
       <tr data-amount="5000">
         <td class="check"><label class="checkbox"><input type="checkbox"></label></td>
-        <td><span class="paytype efectivo">Efectivo</span></td>
+        <td><span class="paytype efectivo"><i data-icon="banknote"></i>Efectivo</span></td>
         <td class="dim">Hijos</td>
         <td><span class="cell-primary">(Colegio-Extras) Kiosco</span></td>
         <td class="num"><span class="cur">$</span>5.000</td>
@@ -561,6 +607,152 @@
   s += '<text x="' + (last[0] + 8) + '" y="' + (last[1] + 4) + '" class="end-label strong num-t">$ ' + fmt(cum[cum.length - 1]) + '</text>';
   s += '</svg>';
   document.getElementById('cumulativeChart').innerHTML = s;
+})();
+</script>
+<script>
+(function () {
+  const pop = document.getElementById('filtrosPopover');
+  const trigger = document.querySelector('[data-popover="#filtrosPopover"]');
+  const chips = document.querySelector('[data-filter-chips]');
+  const count = document.querySelector('[data-filter-count]');
+  const comentarios = document.querySelector('[data-filter-comentarios]');
+  const table = document.getElementById('movTable');
+  if (!pop || !trigger || !chips || !count || !table) return;
+
+  // Ignora acentos y mayúsculas/minúsculas en los tres inputs de texto.
+  const normalizar = (valor) =>
+    (valor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const fmtMonto = (valor) => '$ ' + Math.round(valor).toLocaleString('es-AR');
+
+  const detailRows = () => Array.from(table.querySelectorAll('tbody tr:not(.row-group):not(.collapsible):not(.is-editing)'));
+  const groupRows = () => Array.from(table.querySelectorAll('tbody tr.row-group'));
+  const tipoInputs = () => Array.from(pop.querySelectorAll('input[data-facet="tipoDePago"]'));
+  const textoInputs = () => Array.from(pop.querySelectorAll('input[data-filter-input]'));
+  const ETIQUETAS = { categoria: 'Categoría', subcategoria: 'Subcategoría' };
+
+  // El mockup recorta algunas filas y contrae un día con `is-hidden`; hay que respetarlo.
+  detailRows().forEach((row) => { row.dataset.ocultaBase = String(row.classList.contains('is-hidden')); });
+  groupRows().forEach((group) => {
+    const meta = group.querySelector('.day-meta');
+    if (meta) group.dataset.dayPrefix = meta.textContent.split('·')[0].trim() + ' · ';
+  });
+
+  function grupoDe(row) {
+    let anterior = row.previousElementSibling;
+    while (anterior && !anterior.classList.contains('row-group')) anterior = anterior.previousElementSibling;
+    return anterior;
+  }
+
+  function seleccionados() {
+    return [
+      ...tipoInputs().filter((i) => i.checked).map((i) => ({ key: 'tipo:' + i.value, facet: 'Tipo de pago', value: i.value, input: i })),
+      ...textoInputs().filter((i) => i.value.trim()).map((i) => ({
+        key: 'input:' + i.dataset.filterInput, facet: ETIQUETAS[i.dataset.filterInput], value: i.value.trim(), input: i,
+      })),
+    ];
+  }
+
+  function aplicarFiltros() {
+    const tipos = tipoInputs().filter((i) => i.checked).map((i) => normalizar(i.value));
+    const categoria = normalizar(pop.querySelector('[data-filter-input="categoria"]')?.value);
+    const subcategoria = normalizar(pop.querySelector('[data-filter-input="subcategoria"]')?.value);
+    const comentario = normalizar(comentarios?.value);
+    const hayFiltros = !!(tipos.length || categoria || subcategoria || comentario);
+    const filaEditando = table.querySelector('tbody tr.is-editing');
+    if (filaEditando) filaEditando.classList.toggle('is-hidden', hayFiltros);
+
+    detailRows().forEach((row) => {
+      const tipo = normalizar(row.querySelector('.paytype')?.textContent);
+      const cat = normalizar(row.querySelector('td.dim')?.textContent);
+      const sub = normalizar(row.querySelector('.cell-primary')?.textContent);
+      const com = normalizar(row.querySelector('.cell-secondary')?.textContent);
+      const coincide =
+        (!tipos.length || tipos.includes(tipo)) &&
+        (!categoria || cat.includes(categoria)) &&
+        (!subcategoria || sub.includes(subcategoria)) &&
+        (!comentario || com.includes(comentario));
+      const ocultaGrupo = !!grupoDe(row)?.classList.contains('is-collapsed');
+      row.classList.toggle('is-hidden', row.dataset.ocultaBase === 'true' || ocultaGrupo || !coincide);
+    });
+
+    let visibles = 0;
+    let dias = 0;
+    groupRows().forEach((group) => {
+      let siguiente = group.nextElementSibling;
+      let visiblesGrupo = 0;
+      let subtotal = 0;
+      while (siguiente && !siguiente.classList.contains('row-group')) {
+        if (!siguiente.classList.contains('is-hidden') && !siguiente.classList.contains('collapsible') && !siguiente.classList.contains('is-editing')) {
+          visiblesGrupo += 1;
+          subtotal += Number(siguiente.dataset.amount || 0);
+        }
+        siguiente = siguiente.nextElementSibling;
+      }
+      group.classList.toggle('is-hidden', visiblesGrupo === 0);
+      if (visiblesGrupo > 0) dias += 1;
+      visibles += visiblesGrupo;
+      const meta = group.querySelector('.day-meta');
+      if (meta && group.dataset.dayPrefix) {
+        meta.textContent = group.dataset.dayPrefix + ' ' + visiblesGrupo + (visiblesGrupo === 1 ? ' movimiento' : ' movimientos');
+      }
+      const subtotalEl = group.querySelector('.subtotal b');
+      if (subtotalEl) subtotalEl.textContent = fmtMonto(subtotal);
+    });
+
+    const summary = document.querySelector('.toolbar .summary');
+    if (summary) summary.textContent = visibles + ' movimientos · ' + dias + ' días';
+  }
+
+  function render() {
+    const items = seleccionados();
+    chips.innerHTML = '';
+    items.forEach(({ key, facet, value }) => {
+      const chip = document.createElement('span');
+      chip.className = 'chip';
+      chip.innerHTML =
+        '<span class="faint">' + facet + '</span> ' + value +
+        ' <button class="icon-btn xs" type="button" data-filter-remove="' + key +
+        '" title="Quitar filtro"><i data-icon="x"></i></button>';
+      chips.appendChild(chip);
+    });
+    window.MG.hydrateIcons(chips);
+    count.textContent = String(items.length);
+    count.hidden = items.length === 0;
+    aplicarFiltros();
+  }
+
+  pop.addEventListener('change', (event) => {
+    if (event.target.matches('input[data-facet]')) render();
+  });
+  pop.addEventListener('input', (event) => {
+    if (event.target.matches('input[data-filter-input]')) render();
+  });
+  pop.addEventListener('click', (event) => {
+    if (!event.target.closest('[data-filter-clear]')) return;
+    tipoInputs().forEach((i) => { i.checked = false; });
+    textoInputs().forEach((i) => { i.value = ''; });
+    if (comentarios) comentarios.value = '';
+    render();
+  });
+  chips.addEventListener('click', (event) => {
+    const remove = event.target.closest('[data-filter-remove]');
+    if (!remove) return;
+    event.stopPropagation();
+    const key = remove.getAttribute('data-filter-remove');
+    if (key.startsWith('tipo:')) {
+      const input = tipoInputs().find((i) => 'tipo:' + i.value === key);
+      if (input) input.checked = false;
+    } else {
+      const input = textoInputs().find((i) => 'input:' + i.dataset.filterInput === key);
+      if (input) input.value = '';
+    }
+    render();
+  });
+  comentarios?.addEventListener('input', aplicarFiltros);
+
+  new MutationObserver(() => {
+    trigger.setAttribute('aria-expanded', String(pop.classList.contains('is-open')));
+  }).observe(pop, { attributes: true, attributeFilter: ['class'] });
 })();
 </script>
 </body>

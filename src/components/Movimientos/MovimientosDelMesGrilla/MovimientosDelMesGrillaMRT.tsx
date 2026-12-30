@@ -21,8 +21,6 @@ import { MRT_SURFACE_PAGE, mrtTableProps } from '@/components/ui/table/mrtTable'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import TextField from '@mui/material/TextField';
-import InputAdornment from '@mui/material/InputAdornment';
 import Tooltip from '@mui/material/Tooltip';
 import IconButton from '@mui/material/IconButton';
 import AddIcon from '@mui/icons-material/Add';
@@ -30,7 +28,6 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import EditIcon from '@mui/icons-material/Edit';
 import LibraryAddIcon from '@mui/icons-material/LibraryAdd';
 import FileDownloadIcon from '@mui/icons-material/FileDownload';
-import FilterListIcon from '@mui/icons-material/FilterList';
 import AccountBalanceIcon from '@mui/icons-material/AccountBalance';
 import CreditCardIcon from '@mui/icons-material/CreditCard';
 import LocalAtmIcon from '@mui/icons-material/LocalAtm';
@@ -44,6 +41,11 @@ import { GrupoModal } from '../editores/GrupoModal/GrupoModal';
 import { FilaMovimientoPanel } from './FilaMovimientoPanel';
 import { styles } from './MovimientosDelMesGrillaMRT.styles';
 import { MovimientoFila } from './MovimientosDelMesGrillaMRT.types';
+import {
+  FILTROS_MOVIMIENTOS_DEFAULT,
+  MovimientosFiltros,
+  type FiltrosMovimientos,
+} from './MovimientosFiltros';
 
 interface MovimientosDelMesGrillaMRTProps {
   movimientos: MovimientoGastoGrilla[];
@@ -65,6 +67,12 @@ const tipoDePagoLabels: Record<TipoDeMovimientoGasto, string> = {
   [TipoDeMovimientoGasto.Credito]: 'Crédito',
 };
 
+const tipoDePagoClases: Record<TipoDeMovimientoGasto, string> = {
+  [TipoDeMovimientoGasto.Efectivo]: 'efectivo',
+  [TipoDeMovimientoGasto.Debito]: 'debito',
+  [TipoDeMovimientoGasto.Credito]: 'credito',
+};
+
 const TipoDePagoCell = ({ tipoDePago }: { tipoDePago: TipoDeMovimientoGasto }) => {
   const Icono =
     tipoDePago === TipoDeMovimientoGasto.Efectivo
@@ -73,7 +81,7 @@ const TipoDePagoCell = ({ tipoDePago }: { tipoDePago: TipoDeMovimientoGasto }) =
         ? AccountBalanceIcon
         : CreditCardIcon;
   return (
-    <Box sx={styles.paytype}>
+    <Box sx={styles.paytype} className={tipoDePagoClases[tipoDePago]}>
       <Icono sx={styles.paytypeIcon} />
       {tipoDePagoLabels[tipoDePago] ?? ''}
     </Box>
@@ -87,24 +95,36 @@ const expandirDias = (movimientos: MovimientoGastoGrilla[]): Record<string, bool
   return Object.fromEntries(dias.map((dia) => [`dia:${dia}`, true] as [string, boolean]));
 };
 
-const filtrarMovimientos = (movimientos: MovimientoFila[], filtro: string, incluirCredito: boolean) => {
-  const texto = filtro.trim().toLowerCase();
+/** Normaliza para buscar sin distinguir mayúsculas ni acentos. */
+const normalizarTexto = (valor: string) =>
+  valor
+    .toLocaleLowerCase('es')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+
+const filtrarMovimientos = (movimientos: MovimientoFila[], filtros: FiltrosMovimientos) => {
+  const categoria = normalizarTexto(filtros.categoria);
+  const subcategoria = normalizarTexto(filtros.subcategoria);
+  const comentarios = normalizarTexto(filtros.comentarios);
   return movimientos.filter((m) => {
-    if (!incluirCredito && m.tipoDeGasto === TipoDeMovimientoGasto.Credito) {
+    if (filtros.tiposDePago.length > 0 && !filtros.tiposDePago.includes(m.tipoDeGasto)) {
       return false;
     }
-    if (!texto) {
-      return true;
+    if (categoria && !normalizarTexto(m.categoria?.nombre || '').includes(categoria)) {
+      return false;
     }
-    const [concepto] = mapearSubcategoriasATiposDeConceptoExcel(m.concepto?.subcategoriaId);
-    const campos = [
-      concepto || m.concepto?.nombre || '',
-      m.categoria?.nombre || '',
-      m.comentarios || '',
-      m.monto?.toString() || '',
-      transformNumberToCurrenty(m.monto || 0, 0),
-    ];
-    return campos.some((campo) => (campo ?? '').toLowerCase().includes(texto));
+    if (subcategoria) {
+      const [conceptoMapeado] = mapearSubcategoriasATiposDeConceptoExcel(m.concepto?.subcategoriaId);
+      const campos = [m.concepto?.nombre || '', conceptoMapeado || ''];
+      if (!campos.some((campo) => normalizarTexto(campo).includes(subcategoria))) {
+        return false;
+      }
+    }
+    if (comentarios && !normalizarTexto(m.comentarios || '').includes(comentarios)) {
+      return false;
+    }
+    return true;
   });
 };
 
@@ -125,8 +145,7 @@ const MovimientosDelMesGrillaMRT = ({
   const [categoriasMovimiento, setCategoriasMovimiento] = useState<CategoriaUIMovimiento[]>([]);
   const [editandoId, setEditandoId] = useState<string | null>(null);
   const [filasNuevas, setFilasNuevas] = useState<MovimientoFila[]>([]);
-  const [filtro, setFiltro] = useState('');
-  const [incluirCredito, setIncluirCredito] = useState(false);
+  const [filtros, setFiltros] = useState<FiltrosMovimientos>(FILTROS_MOVIMIENTOS_DEFAULT);
   const [filas, setFilas] = useState<MovimientoFila[]>(() =>
     movimientos.map((m) => ({ ...m, dia: new Date(m.fecha).getUTCDate() })),
   );
@@ -159,10 +178,9 @@ const MovimientosDelMesGrillaMRT = ({
             dia: new Date(m.fecha).getUTCDate(),
           }))
           .sort((a, b) => b.dia - a.dia),
-        filtro,
-        incluirCredito,
+        filtros,
       ),
-    [filas, filtro, incluirCredito],
+    [filas, filtros],
   );
 
   const expandirTodosLosDias = () => {
@@ -170,6 +188,11 @@ const MovimientosDelMesGrillaMRT = ({
       ...(typeof prev === 'boolean' ? {} : prev),
       ...expandirDias(filas),
     }));
+  };
+
+  const handleFiltrosChange = (siguientes: FiltrosMovimientos) => {
+    setFiltros(siguientes);
+    expandirTodosLosDias();
   };
 
   const monthName = months[mes] || '';
@@ -314,16 +337,17 @@ const MovimientosDelMesGrillaMRT = ({
         },
         id: 'concepto',
         header: 'Concepto',
-        size: 300,
-        grow: true,
+        size: 500,
+        grow: false,
         Cell: ({ row }) => (
-          <Box>
+          <Box sx={styles.conceptoWrap}>
             <EntidadNombre nombre={row.original.concepto?.nombre} active={row.original.concepto?.active} />
             {row.original.comentarios ? (
               <TextWithCopy
                 displayText={row.original.comentarios}
                 copyButtonAlignment="right"
                 displaySx={styles.conceptoSecundario}
+                wrap
               />
             ) : null}
           </Box>
@@ -402,6 +426,7 @@ const MovimientosDelMesGrillaMRT = ({
     renderTopToolbar: ({ table: tableInstance }) => (
       <>
         <MRT_TopToolbar table={tableInstance} />
+        <MovimientosFiltros filtros={filtros} onFiltrosChange={handleFiltrosChange} />
         {filasNuevas.length > 0 && (
           <Box sx={styles.panelesAgregar}>
             {filasNuevas.map((filaNueva) => (
@@ -532,45 +557,6 @@ const MovimientosDelMesGrillaMRT = ({
             </IconButton>
           </Tooltip>
 
-          <TextField
-            size="small"
-            value={filtro}
-            onChange={(event) => {
-              setFiltro(event.target.value);
-              expandirTodosLosDias();
-            }}
-            placeholder="Filtrar en el mes… (concepto, monto, comentario)"
-            sx={styles.filterInput}
-            slotProps={{
-              input: {
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <FilterListIcon sx={{ fontSize: 15, color: 'var(--text-tertiary)' }} />
-                  </InputAdornment>
-                ),
-              },
-            }}
-          />
-
-          <Tooltip title="Por defecto los movimientos a crédito no se muestran para no duplicar el gasto">
-            <Button
-              size="small"
-              variant="text"
-              onClick={() => {
-                setIncluirCredito((v) => !v);
-                expandirTodosLosDias();
-              }}
-              sx={{
-                height: 'var(--control-h-sm)',
-                fontSize: '12px',
-                color: incluirCredito ? 'var(--accent)' : 'var(--text-tertiary)',
-                backgroundColor: incluirCredito ? 'var(--accent-soft)' : 'transparent',
-              }}
-            >
-              Crédito
-            </Button>
-          </Tooltip>
-
           <Box sx={styles.spacer} />
           <Box component="span" sx={styles.summary}>
             {data.length} movimientos · {diasEnGrilla} días
@@ -581,23 +567,21 @@ const MovimientosDelMesGrillaMRT = ({
     enableExpanding: true,
     enableExpandAll: false,
     onExpandedChange: setExpanded,
-    renderDetailPanel: ({ row }) => {
-      if (editandoId !== row.id) {
-        return null;
-      }
-      return (
-        <FilaMovimientoPanel
-          fila={row.original}
-          categoriasMovimiento={categoriasMovimiento}
-          anio={anio}
-          mes={mes}
-          onGuardar={handleGuardar}
-          onCancelar={() => cerrarPanel(row.id)}
-        />
-      );
-    },
+    renderDetailPanel: editandoId
+      ? ({ row }) =>
+          row.id === editandoId ? (
+            <FilaMovimientoPanel
+              fila={row.original}
+              categoriasMovimiento={categoriasMovimiento}
+              anio={anio}
+              mes={mes}
+              onGuardar={handleGuardar}
+              onCancelar={() => cerrarPanel(row.id)}
+            />
+          ) : null
+      : undefined,
     displayColumnDefOptions: {
-      'mrt-row-select': { size: 36 },
+      'mrt-row-select': { size: 60 },
       'mrt-row-expand': { size: 28, header: '', Cell: () => null },
     },
     getRowId: (row) => row.id,

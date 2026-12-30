@@ -18,6 +18,7 @@ interface MovimientosDelMesGrillaMRTStyles {
   groupMeta: SxProps;
   paytype: SxProps;
   paytypeIcon: SxProps;
+  conceptoWrap: SxProps;
   conceptoSecundario: SxProps;
   monto: SxProps;
   subtotal: SxProps;
@@ -26,7 +27,6 @@ interface MovimientosDelMesGrillaMRTStyles {
   bulkActions: SxProps;
   bulkText: SxProps;
   bulkButton: SxProps;
-  filterInput: SxProps;
   divider: SxProps;
   spacer: SxProps;
   summary: SxProps;
@@ -47,10 +47,14 @@ export const styles: MovimientosDelMesGrillaMRTStyles = {
     ...sxOf(base.muiTableProps),
     tableLayout: 'fixed',
     '& .MuiTableCell-root': { padding: '8px 12px' },
-    '& .MuiTableCell-root:first-of-type': { paddingLeft: 'var(--gutter)' },
+    '& .MuiTableCell-root:first-of-type': { paddingLeft: 'var(--gutter)', paddingRight: 0 },
     '& .MuiTableCell-root:last-child': { paddingRight: 'var(--gutter)' },
-    // Concepto absorbe el ancho restante sin forzar scroll horizontal.
-    '& [data-index="4"]': { width: 'auto !important', minWidth: '0 !important' },
+    // Concepto queda acotado a 500px; la columna de acciones absorbe el resto
+    // sin forzar scroll horizontal ni ensanchar las demás columnas.
+    '& [data-index="4"]': { width: '500px !important', minWidth: '0 !important' },
+    '& [data-index="6"]': { width: 'auto !important', minWidth: '0 !important' },
+    // El panel de edición cerrado no debe dejar padding ni borde (fila vacía).
+    '& .MuiTableCell-root.Mui-TableBodyCell-DetailPanel': { p: 0, borderBottom: 'none' },
   },
   tablePaper: {
     ...sxOf(base.muiTablePaperProps),
@@ -85,6 +89,9 @@ export const styles: MovimientosDelMesGrillaMRTStyles = {
     '& .MuiTableRow-root.mrt-group-row .MuiTableCell-root': {
       py: '6px',
     },
+    '& .MuiTableRow-root.Mui-TableBodyCell-DetailPanel': {
+      height: 'auto',
+    },
   },
   tableBodyRow: {
     cursor: 'default',
@@ -114,6 +121,7 @@ export const styles: MovimientosDelMesGrillaMRTStyles = {
     fontSize: '12px',
     color: 'var(--text-tertiary)',
   },
+  // Variante `a` del mockup (`data-paytype-variant="a"` en finanzas-movimientos.html).
   paytype: {
     display: 'inline-flex',
     alignItems: 'center',
@@ -123,14 +131,35 @@ export const styles: MovimientosDelMesGrillaMRTStyles = {
     pr: '8px',
     borderRadius: 'var(--radius-sm)',
     border: '1px solid var(--border-soft)',
-    backgroundColor: 'var(--bg-elevated)',
     fontSize: '12px',
-    color: 'var(--text-secondary)',
     whiteSpace: 'nowrap',
+    '&.debito': {
+      color: 'var(--success)',
+      backgroundColor: 'var(--success-soft)',
+      borderColor: 'var(--success-border)',
+      '& svg': { color: 'var(--success)' },
+    },
+    '&.efectivo': {
+      color: 'var(--accent)',
+      backgroundColor: 'var(--accent-soft)',
+      borderColor: 'rgba(68, 147, 248, 0.4)',
+      '& svg': { color: 'var(--accent)' },
+    },
+    '&.credito': {
+      color: '#ab7ff8',
+      backgroundColor: 'var(--done-soft)',
+      borderColor: 'var(--done-border)',
+      '& svg': { color: 'var(--done)' },
+    },
   },
   paytypeIcon: {
     fontSize: 13,
-    color: 'var(--text-tertiary)',
+  },
+  conceptoWrap: {
+    display: 'flex',
+    flexDirection: 'column',
+    minWidth: 0,
+    maxWidth: '100%',
   },
   conceptoSecundario: {
     display: 'block',
@@ -194,18 +223,6 @@ export const styles: MovimientosDelMesGrillaMRTStyles = {
     minWidth: 0,
     color: 'var(--text-secondary)',
     '&:hover': { backgroundColor: 'var(--bg-row-hover)' },
-  },
-  filterInput: {
-    width: 280,
-    '& .MuiInputBase-root': {
-      height: 'var(--control-h-sm)',
-      fontSize: '12.5px',
-      backgroundColor: 'var(--bg-page)',
-      border: '1px solid var(--border-soft)',
-      borderRadius: 'var(--radius)',
-      '& input::placeholder': { color: 'var(--text-tertiary)', opacity: 1 },
-    },
-    '& .MuiOutlinedInput-notchedOutline': { border: 'none' },
   },
   divider: {
     width: '1px',
