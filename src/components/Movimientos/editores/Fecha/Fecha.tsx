@@ -43,7 +43,7 @@ const Fecha: FC<FechaProps> = ({ initialValue = 1, onChange, diasDelMes, onTabPr
   return (
     <TextField
       type="number"
-      value={value}
+      value={value ?? ''}
       onChange={handleChange}
       onKeyDown={handleTabPress}
       inputProps={{ min: 1, max: diasDelMes, step: 1 }}

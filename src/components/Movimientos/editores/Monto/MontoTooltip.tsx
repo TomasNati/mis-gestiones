@@ -10,7 +10,6 @@ interface MontoTooltipProps {
 }
 
 const popperFijoSx = {
-  zIndex: 1200,
   '&[data-popper-reference-hidden]': { visibility: 'hidden' },
 };
 

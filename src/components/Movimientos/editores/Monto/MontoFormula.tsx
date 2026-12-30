@@ -7,6 +7,8 @@ interface MontoFormulaProps {
   valorInicial?: number;
   onChange: (value?: number) => void;
   label?: string;
+  ariaLabel?: string;
+  disabled?: boolean;
 }
 
 const botonFormulaSx = {
@@ -31,7 +33,7 @@ const evaluarNumero = (texto: string): number | undefined => {
   return texto.trim() && Number.isFinite(numero) ? numero : undefined;
 };
 
-const MontoFormula = ({ valorInicial, onChange, label }: MontoFormulaProps) => {
+const MontoFormula = ({ valorInicial, onChange, label, ariaLabel, disabled = false }: MontoFormulaProps) => {
   const [texto, setTexto] = useState(valorInicial?.toString() ?? '');
   const [modoFormula, setModoFormula] = useState(false);
   const [ultimaFormula, setUltimaFormula] = useState('');
@@ -88,7 +90,9 @@ const MontoFormula = ({ valorInicial, onChange, label }: MontoFormulaProps) => {
         size="small"
         error={texto.trim() !== '' && valor === undefined}
         inputRef={inputRef}
+        disabled={disabled}
         slotProps={{
+          htmlInput: { 'aria-label': ariaLabel },
           inputLabel: { shrink: true },
           input: {
             startAdornment: (
@@ -98,6 +102,7 @@ const MontoFormula = ({ valorInicial, onChange, label }: MontoFormulaProps) => {
                   aria-pressed={modoFormula}
                   title="Modo fórmula (=)"
                   tabIndex={-1}
+                  disabled={disabled}
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={alternarModo}
                   sx={botonFormulaSx}
