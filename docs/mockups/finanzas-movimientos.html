@@ -64,6 +64,10 @@
   .filters-popover .input { width: 100%; }
   .filter-trigger .caret { color: var(--text-tertiary); }
   .filter-trigger .badge { margin-left: 2px; }
+  .inline-panel { padding: 10px var(--gutter); }
+  .inline-panel .fields { grid-template-columns: 56px 280px auto 110px minmax(180px, 1fr) auto; }
+  .inline-panel .fields .field:first-child .input { padding: 0 4px; gap: 2px; }
+  .inline-panel .fields .field:first-child input { font-size: 12.5px; }
   .badge[hidden] { display: none; }
   .filter-chips:empty { display: none; }
 </style>
@@ -241,7 +245,6 @@
       <tr id="newRow" class="collapsible">
         <td colspan="6" style="padding: 0">
           <div class="inline-panel">
-            <div class="caption"><i data-icon="plus" class="sm"></i> Agregando movimiento · <kbd>Esc</kbd> para cancelar</div>
             <div class="fields">
               <label class="field"><span class="field-label">Día</span><span class="input mono is-focus"><input type="number" value="22" min="1" max="30"></span></label>
               <label class="field"><span class="field-label">Categoría y concepto <span class="req">*</span></span><span class="select"><span class="placeholder">Buscar concepto…</span><i data-icon="chevron-down" class="caret"></i></span></label>
@@ -288,7 +291,6 @@
       <tr class="is-editing" data-amount="2300">
         <td colspan="6" style="padding: 0">
           <div class="inline-panel">
-            <div class="caption"><i data-icon="pencil" class="sm"></i> Editando movimiento · <kbd>Esc</kbd> para cancelar · <kbd>Enter</kbd> para guardar</div>
             <div class="fields">
               <label class="field"><span class="field-label">Día</span><span class="input mono"><input type="number" value="22" min="1" max="30"></span></label>
               <label class="field"><span class="field-label">Categoría y concepto <span class="req">*</span></span><span class="select"><span><span class="faint">Diario ·</span> Gaseosas</span><i data-icon="chevron-down" class="caret"></i></span></label>
@@ -302,7 +304,7 @@
               <label class="field"><span class="field-label">Monto <span class="req">*</span></span><span class="input mono right is-focus"><span class="prefix">$</span><input type="text" value="2.300"></span></label>
               <label class="field"><span class="field-label">Comentarios</span><span class="input"><input type="text" value="Oriente - Coca 600 ml"></span></label>
               <div class="actions">
-                <button class="btn primary" type="button"><i data-icon="check"></i> Guardar</button>
+                <button class="btn primary" type="button" title="Guardar"><i data-icon="check"></i></button>
                 <button class="btn" type="button"><i data-icon="x"></i></button>
               </div>
             </div>
