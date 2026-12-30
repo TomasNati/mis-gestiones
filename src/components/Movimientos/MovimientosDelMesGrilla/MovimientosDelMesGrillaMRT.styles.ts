@@ -1,5 +1,7 @@
 import type { SxProps } from '@mui/system';
 import { MRT_SURFACE_PAGE, mrtTableStyleProps } from '@/components/ui/table/mrtTable';
+import { TipoDeMovimientoGasto } from '@/lib/definitions';
+import { pillTipoDePago } from '../editores/TipoDePago/TipoDePago.styles';
 
 const base = mrtTableStyleProps({ surface: MRT_SURFACE_PAGE });
 const sxOf = (props: { sx?: SxProps }): Record<string, any> =>
@@ -34,8 +36,10 @@ interface MovimientosDelMesGrillaMRTStyles {
   panelesAgregar: SxProps;
   filaPanelCampos: SxProps;
   filaCampoDia: SxProps;
+  filaCampoConcepto: SxProps;
   filaCampoMonto: SxProps;
   filaCampoComentarios: SxProps;
+  filaAcciones: SxProps;
   filaBoton: SxProps;
   skeleton: SxProps;
 }
@@ -54,6 +58,7 @@ export const styles: MovimientosDelMesGrillaMRTStyles = {
     '& [data-index="6"]': { width: 'auto !important', minWidth: '0 !important' },
     // El panel de edición cerrado no debe dejar padding ni borde (fila vacía).
     '& .MuiTableCell-root.Mui-TableBodyCell-DetailPanel': { p: 0, borderBottom: 'none' },
+    '& .Mui-TableBodyCell-DetailPanel .MuiCollapse-root': { width: '100cqw' },
   },
   tablePaper: {
     ...sxOf(base.muiTablePaperProps),
@@ -62,6 +67,7 @@ export const styles: MovimientosDelMesGrillaMRTStyles = {
   },
   tableContainer: {
     ...sxOf(base.muiTableContainerProps),
+    containerType: 'inline-size',
     flex: 1,
     minHeight: 0,
     maxHeight: 'none',
@@ -132,24 +138,9 @@ export const styles: MovimientosDelMesGrillaMRTStyles = {
     border: '1px solid var(--border-soft)',
     fontSize: '12px',
     whiteSpace: 'nowrap',
-    '&.debito': {
-      color: 'var(--success)',
-      backgroundColor: 'var(--success-soft)',
-      borderColor: 'var(--success-border)',
-      '& svg': { color: 'var(--success)' },
-    },
-    '&.efectivo': {
-      color: 'var(--accent)',
-      backgroundColor: 'var(--accent-soft)',
-      borderColor: 'rgba(68, 147, 248, 0.4)',
-      '& svg': { color: 'var(--accent)' },
-    },
-    '&.credito': {
-      color: '#ab7ff8',
-      backgroundColor: 'var(--done-soft)',
-      borderColor: 'var(--done-border)',
-      '& svg': { color: 'var(--done)' },
-    },
+    '&.debito': pillTipoDePago(TipoDeMovimientoGasto.Debito),
+    '&.efectivo': pillTipoDePago(TipoDeMovimientoGasto.Efectivo),
+    '&.credito': pillTipoDePago(TipoDeMovimientoGasto.Credito),
   },
   paytypeIcon: {
     fontSize: 13,
@@ -251,24 +242,40 @@ export const styles: MovimientosDelMesGrillaMRTStyles = {
   },
   filaPanelCampos: {
     display: 'flex',
-    flexWrap: 'nowrap',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: '12px',
+    '& .MuiInputBase-root': { height: '40px', fontSize: '13.5px' },
+    '& .MuiInputLabel-root': { fontSize: '13.5px', transform: 'translate(14px, 10px) scale(1)' },
+    '& .MuiInputLabel-root.MuiInputLabel-shrink': { fontSize: '12px', transform: 'translate(14px, -9px) scale(1)' },
+    '& .MuiOutlinedInput-notchedOutline legend': { fontSize: '12px' },
   },
   filaCampoDia: {
     flex: '0 0 auto',
-    width: '56px',
+    width: '44px',
     '& .MuiInputBase-root': { width: '100%', padding: '8.5px 4px' },
-    '& .MuiInputBase-input': { fontSize: '13px', padding: 0 },
+    '& .MuiInputBase-input': { fontFamily: 'var(--font-mono)', padding: 0 },
+    '& .MuiInputLabel-root': { maxWidth: 'none' },
+    '& .MuiInputLabel-root:not(.MuiInputLabel-shrink)': { transform: 'translate(8px, 10px) scale(1)' },
+  },
+  filaCampoConcepto: {
+    flex: '1 1 220px',
+    maxWidth: '280px',
+    '&& .input-concepto > div': { width: '100%' },
   },
   filaCampoMonto: {
     flex: '0 0 auto',
-    width: '110px',
-    '& .MuiInputBase-root': { width: '100%' },
+    width: '150px',
+    '& .MuiInputBase-root': { width: '100%', paddingLeft: '8px' },
+    '& .MuiInputBase-input': { fontFamily: 'var(--font-mono)', fontVariantNumeric: 'tabular-nums' },
   },
   filaCampoComentarios: {
-    flex: '0 0 400px',
-    minWidth: '140px',
+    flex: '1 1 180px',
+  },
+  filaAcciones: {
+    display: 'flex',
+    flex: '0 0 auto',
+    gap: '8px',
   },
   filaBoton: {
     flex: '0 0 auto',

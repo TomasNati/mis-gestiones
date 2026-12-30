@@ -65,9 +65,21 @@
   .filter-trigger .caret { color: var(--text-tertiary); }
   .filter-trigger .badge { margin-left: 2px; }
   .inline-panel { padding: 10px var(--gutter); }
-  .inline-panel .fields { grid-template-columns: 56px 280px auto 110px minmax(180px, 1fr) auto; }
+  .inline-panel .fields { display: flex; flex-wrap: wrap; }
+  .inline-panel .fields > * { flex: 0 0 auto; }
+  .inline-panel .fields > .field:nth-child(1) { width: 44px; }
+  .inline-panel .fields > .field:nth-child(2) { flex: 1 1 220px; max-width: 280px; }
+  .inline-panel .fields > .field:nth-child(4) { width: 150px; }
+  .inline-panel .fields > .field:nth-child(5) { flex: 1 1 180px; }
   .inline-panel .fields .field:first-child .input { padding: 0 4px; gap: 2px; }
   .inline-panel .fields .field:first-child input { font-size: 12.5px; }
+  .inline-panel .segmented { gap: 2px; }
+  .inline-panel .segmented > .paytype { width: 34px; height: auto; padding: 0; justify-content: center; border: 1px solid transparent; }
+  .inline-panel .segmented > .paytype:hover { background: var(--bg-elevated); }
+  .inline-panel .segmented > .paytype.is-active { background: var(--pt-bg); border-color: var(--pt-border); }
+  .inline-panel .segmented > .paytype .icon { width: 16px; height: 16px; }
+  .formula-toggle { flex: none; width: 24px; height: 24px; margin-left: -4px; padding: 0; border: 1px solid var(--border-soft); border-radius: var(--radius-sm); background: none; color: var(--text-secondary); font: inherit; cursor: pointer; }
+  .formula-toggle[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
   .badge[hidden] { display: none; }
   .filter-chips:empty { display: none; }
 </style>
@@ -250,12 +262,12 @@
               <label class="field"><span class="field-label">Categoría y concepto <span class="req">*</span></span><span class="select"><span class="placeholder">Buscar concepto…</span><i data-icon="chevron-down" class="caret"></i></span></label>
               <div class="field"><span class="field-label">Tipo de pago</span>
                 <div class="segmented">
-                  <button type="button" class="is-active" title="Efectivo (E)"><i data-icon="banknote"></i> Efectivo</button>
-                  <button type="button" title="Débito (D)"><i data-icon="landmark"></i> Débito</button>
-                  <button type="button" title="Crédito (C)"><i data-icon="credit-card"></i> Crédito</button>
+                  <button type="button" class="paytype efectivo is-active" title="Efectivo (E)" aria-label="Efectivo"><i data-icon="banknote"></i></button>
+                  <button type="button" class="paytype debito" title="Débito (D)" aria-label="Débito"><i data-icon="landmark"></i></button>
+                  <button type="button" class="paytype credito" title="Crédito (C)" aria-label="Crédito"><i data-icon="credit-card"></i></button>
                 </div>
               </div>
-              <label class="field"><span class="field-label">Monto <span class="req">*</span></span><span class="input mono right"><span class="prefix">$</span><input type="text" placeholder="0"></span></label>
+              <label class="field"><span class="field-label">Monto <span class="req">*</span></span><span class="input mono right"><button type="button" class="formula-toggle" aria-pressed="false" aria-label="Modo fórmula" title="Modo fórmula (=): muestra siempre los parciales" onclick="this.setAttribute('aria-pressed', this.getAttribute('aria-pressed') !== 'true')">=</button><input type="text" placeholder="0"></span></label>
               <label class="field"><span class="field-label">Comentarios</span><span class="input"><input type="text" placeholder="Establecimiento, detalle…"></span></label>
               <div class="actions">
                 <button class="btn primary" type="button"><i data-icon="check"></i> Agregar</button>
@@ -296,12 +308,12 @@
               <label class="field"><span class="field-label">Categoría y concepto <span class="req">*</span></span><span class="select"><span><span class="faint">Diario ·</span> Gaseosas</span><i data-icon="chevron-down" class="caret"></i></span></label>
               <div class="field"><span class="field-label">Tipo de pago</span>
                 <div class="segmented">
-                  <button type="button" class="is-active" title="Efectivo (E)"><i data-icon="banknote"></i> Efectivo</button>
-                  <button type="button" title="Débito (D)"><i data-icon="landmark"></i> Débito</button>
-                  <button type="button" title="Crédito (C)"><i data-icon="credit-card"></i> Crédito</button>
+                  <button type="button" class="paytype efectivo is-active" title="Efectivo (E)" aria-label="Efectivo"><i data-icon="banknote"></i></button>
+                  <button type="button" class="paytype debito" title="Débito (D)" aria-label="Débito"><i data-icon="landmark"></i></button>
+                  <button type="button" class="paytype credito" title="Crédito (C)" aria-label="Crédito"><i data-icon="credit-card"></i></button>
                 </div>
               </div>
-              <label class="field"><span class="field-label">Monto <span class="req">*</span></span><span class="input mono right is-focus"><span class="prefix">$</span><input type="text" value="2.300"></span></label>
+              <label class="field"><span class="field-label">Monto <span class="req">*</span></span><span class="input mono right is-focus"><button type="button" class="formula-toggle" aria-pressed="false" aria-label="Modo fórmula" title="Modo fórmula (=): muestra siempre los parciales" onclick="this.setAttribute('aria-pressed', this.getAttribute('aria-pressed') !== 'true')">=</button><input type="text" value="2.300"></span></label>
               <label class="field"><span class="field-label">Comentarios</span><span class="input"><input type="text" value="Oriente - Coca 600 ml"></span></label>
               <div class="actions">
                 <button class="btn primary" type="button" title="Guardar"><i data-icon="check"></i></button>

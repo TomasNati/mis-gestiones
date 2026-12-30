@@ -10,7 +10,16 @@ interface ConceptoProps {
   onTabPressed: () => void;
   size?: 'small' | 'medium' | 'grid';
   label?: string;
+  listaCompacta?: boolean;
 }
+
+const listaCompactaSx = {
+  fontSize: '13.5px',
+  '& .MuiAutocomplete-option': { fontSize: '13.5px' },
+  '& .MuiAutocomplete-groupLabel': { fontSize: '12px', lineHeight: '32px' },
+  '& .MuiAutocomplete-noOptions': { fontSize: '13.5px' },
+};
+
 const Concepto = ({
   categoriasMovimiento,
   conceptoInicial,
@@ -18,6 +27,7 @@ const Concepto = ({
   onTabPressed,
   size,
   label,
+  listaCompacta = false,
 }: ConceptoProps) => {
   const ref = useRef<HTMLElement>(null);
 
@@ -56,6 +66,7 @@ const Concepto = ({
         getOptionLabel={(option: CategoriaUIMovimiento) => option.nombre}
         value={conceptoInicial}
         size={finalSize}
+        slotProps={listaCompacta ? { paper: { sx: listaCompactaSx } } : undefined}
         onChange={(_, newValue) => {
           if (newValue) {
             onConceptoModificado(newValue);

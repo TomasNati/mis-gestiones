@@ -11,7 +11,7 @@ import { obtenerDiasEnElMes } from '@/lib/helpers';
 import { Fecha } from '../editores/Fecha/Fecha';
 import { Concepto } from '../editores/Concepto/Concepto';
 import { TipoDePagoEdicion } from '../editores/TipoDePago/TipoDePago';
-import { NumberInput } from '../editores/Monto/Monto';
+import { MontoFormula } from '../editores/Monto/MontoFormula';
 import { styles } from './MovimientosDelMesGrillaMRT.styles';
 import { MovimientoFila } from './MovimientosDelMesGrillaMRT.types';
 
@@ -36,7 +36,7 @@ const FilaMovimientoPanel = ({
   const [dia, setDia] = useState<number | undefined>(fila.dia);
   const [concepto, setConcepto] = useState<CategoriaUIMovimiento | null>(esNuevo ? null : fila.concepto);
   const [tipoDeGasto, setTipoDeGasto] = useState<TipoDeMovimientoGasto | undefined>(fila.tipoDeGasto);
-  const [monto, setMonto] = useState<number | undefined>(undefined);
+  const [monto, setMonto] = useState<number | undefined>(fila.monto);
   const [comentarios, setComentarios] = useState<string>(fila.comentarios ?? '');
   const [guardando, setGuardando] = useState(false);
 
@@ -54,7 +54,6 @@ const FilaMovimientoPanel = ({
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  const montoFinal = monto ?? fila.monto;
   const valido =
     !!fila.id &&
     dia != null &&
@@ -62,8 +61,8 @@ const FilaMovimientoPanel = ({
     dia <= diasDelMes &&
     !!concepto &&
     tipoDeGasto != null &&
-    montoFinal != null &&
-    montoFinal > 0.01;
+    monto != null &&
+    monto > 0.01;
 
   const handleGuardar = async () => {
     if (!valido || guardando) {
@@ -77,7 +76,7 @@ const FilaMovimientoPanel = ({
         fecha: new Date(anio, mes, dia),
         concepto,
         tipoDeGasto,
-        monto: montoFinal,
+        monto,
         comentarios,
       });
     } finally {
@@ -106,19 +105,22 @@ const FilaMovimientoPanel = ({
             size="small"
           />
         </Box>
-        <Concepto
-          categoriasMovimiento={categoriasMovimiento}
-          conceptoInicial={concepto}
-          onConceptoModificado={setConcepto}
-          onTabPressed={() => {}}
-          label="Categoría y concepto"
-          size="small"
-        />
+        <Box sx={styles.filaCampoConcepto}>
+          <Concepto
+            categoriasMovimiento={categoriasMovimiento}
+            conceptoInicial={concepto}
+            onConceptoModificado={setConcepto}
+            onTabPressed={() => {}}
+            label="Categoría y concepto"
+            listaCompacta
+            size="small"
+          />
+        </Box>
         <Box
           onKeyDown={(event) => {
             if (event.key === 'Tab') {
               event.preventDefault();
-              montoRef.current?.querySelector<HTMLElement>('input, textarea, button')?.focus();
+              montoRef.current?.querySelector<HTMLElement>('input')?.focus();
             }
           }}
         >
@@ -126,7 +128,7 @@ const FilaMovimientoPanel = ({
             tipoDepagoInicial={fila.tipoDeGasto}
             onTipoDePagoChange={setTipoDeGasto}
             onTabPressed={() => {}}
-            borderStyle="solid"
+            segmentado
           />
         </Box>
         <Box
@@ -139,7 +141,7 @@ const FilaMovimientoPanel = ({
             }
           }}
         >
-          <NumberInput valorInicial={fila.monto?.toString()} onBlur={setMonto} label="Monto" size="small" />
+          <MontoFormula valorInicial={fila.monto} onChange={setMonto} label="Monto" />
         </Box>
         <Box
           ref={comentariosRef}
@@ -159,35 +161,37 @@ const FilaMovimientoPanel = ({
             fullWidth
           />
         </Box>
-        <Tooltip title={esNuevo ? 'Agregar' : 'Guardar'}>
-          <span ref={guardarRef} style={{ display: 'inline-flex' }}>
-            <Button
-              size="small"
-              variant="contained"
-              color="primary"
-              disabled={!valido}
-              aria-label={esNuevo ? 'Agregar' : 'Guardar'}
-              onClick={handleGuardar}
-              sx={styles.filaBoton}
-            >
-              {guardando ? <CircularProgress size={16} color="inherit" /> : <SaveIcon fontSize="small" />}
-            </Button>
-          </span>
-        </Tooltip>
-        <Tooltip title="Cancelar">
-          <span style={{ display: 'inline-flex' }}>
-            <Button
-              size="small"
-              variant="outlined"
-              onClick={onCancelar}
-              disabled={guardando}
-              aria-label="Cancelar"
-              sx={styles.filaBoton}
-            >
-              <CloseIcon fontSize="small" />
-            </Button>
-          </span>
-        </Tooltip>
+        <Box sx={styles.filaAcciones}>
+          <Tooltip title={esNuevo ? 'Agregar' : 'Guardar'}>
+            <span ref={guardarRef} style={{ display: 'inline-flex' }}>
+              <Button
+                size="small"
+                variant="contained"
+                color="primary"
+                disabled={!valido}
+                aria-label={esNuevo ? 'Agregar' : 'Guardar'}
+                onClick={handleGuardar}
+                sx={styles.filaBoton}
+              >
+                {guardando ? <CircularProgress size={16} color="inherit" /> : <SaveIcon fontSize="small" />}
+              </Button>
+            </span>
+          </Tooltip>
+          <Tooltip title="Cancelar">
+            <span style={{ display: 'inline-flex' }}>
+              <Button
+                size="small"
+                variant="outlined"
+                onClick={onCancelar}
+                disabled={guardando}
+                aria-label="Cancelar"
+                sx={styles.filaBoton}
+              >
+                <CloseIcon fontSize="small" />
+              </Button>
+            </span>
+          </Tooltip>
+        </Box>
       </Box>
     </Box>
   );
