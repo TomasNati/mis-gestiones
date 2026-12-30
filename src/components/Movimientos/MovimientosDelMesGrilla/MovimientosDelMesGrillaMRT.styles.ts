@@ -1,137 +1,267 @@
-import { SxProps } from '@mui/system';
+import type { SxProps } from '@mui/system';
+import { MRT_SURFACE_PAGE, mrtTableStyleProps } from '@/components/ui/table/mrtTable';
+import { TipoDeMovimientoGasto } from '@/lib/definitions';
+import { camposEdicion } from '../editores/campos.styles';
+import { pillTipoDePago } from '../editores/TipoDePago/TipoDePago.styles';
+
+const base = mrtTableStyleProps({ surface: MRT_SURFACE_PAGE });
+const sxOf = (props: { sx?: SxProps }): Record<string, any> =>
+  (props.sx ?? {}) as Record<string, any>;
 
 interface MovimientosDelMesGrillaMRTStyles {
+  tableProps: SxProps;
   tablePaper: SxProps;
   tableContainer: SxProps;
-  tableHead: SxProps;
+  topToolbar: SxProps;
   tableBody: SxProps;
   tableBodyRow: SxProps;
+  groupInfoCell: SxProps;
+  groupCell: SxProps;
+  groupDay: SxProps;
+  groupMeta: SxProps;
+  paytype: SxProps;
+  paytypeIcon: SxProps;
+  conceptoWrap: SxProps;
+  conceptoSecundario: SxProps;
+  monto: SxProps;
+  subtotal: SxProps;
+  rowActions: SxProps;
+  actionButton: SxProps;
+  bulkActions: SxProps;
+  bulkText: SxProps;
+  bulkButton: SxProps;
+  divider: SxProps;
+  spacer: SxProps;
+  summary: SxProps;
   filaPanel: SxProps;
   panelesAgregar: SxProps;
-  filaPanelTitulo: SxProps;
   filaPanelCampos: SxProps;
   filaCampoDia: SxProps;
+  filaCampoConcepto: SxProps;
   filaCampoMonto: SxProps;
   filaCampoComentarios: SxProps;
+  filaAcciones: SxProps;
   filaBoton: SxProps;
-  topToolbar: SxProps;
-  bottomToolbar: SxProps;
-  toolbar: SxProps;
-  toolbarAlertBanner: SxProps;
-  toolBtn: SxProps;
-  spacer: SxProps;
-  sumaLabel: SxProps;
-  sumaValue: SxProps;
   skeleton: SxProps;
 }
 
-const colors = {
-  background: 'var(--bg-page)',
-  panelBackground: 'var(--bg-panel)',
-  hoverBackground: 'var(--bg-row-hover)',
-  scrollbarColor: 'var(--border-strong)',
-  scrollbarTrackColor: 'var(--bg-page)',
-  scrollbarThumbHoverColor: 'var(--text-tertiary)',
-};
-
+/** Overrides sobre `mrtTableStyleProps({ surface: MRT_SURFACE_PAGE })`. */
 export const styles: MovimientosDelMesGrillaMRTStyles = {
+  tableProps: {
+    ...sxOf(base.muiTableProps),
+    tableLayout: 'fixed',
+    '& .MuiTableCell-root': { padding: '8px 12px' },
+    '& .MuiTableCell-root:first-of-type': { paddingLeft: 'var(--gutter)', paddingRight: 0 },
+    '& .MuiTableCell-root:last-child': { paddingRight: 'var(--gutter)' },
+    // Concepto queda acotado a 500px; la columna de acciones absorbe el resto
+    // sin forzar scroll horizontal ni ensanchar las demás columnas.
+    '& [data-index="4"]': { width: '500px !important', minWidth: '0 !important' },
+    '& [data-index="6"]': { width: 'auto !important', minWidth: '0 !important' },
+    // El panel de edición cerrado no debe dejar padding ni borde (fila vacía).
+    '& .MuiTableCell-root.Mui-TableBodyCell-DetailPanel': { p: 0, borderBottom: 'none' },
+    '& .Mui-TableBodyCell-DetailPanel .MuiCollapse-root': { width: '100cqw' },
+  },
   tablePaper: {
-    display: 'flex',
-    flexDirection: 'column',
-    inlineSize: '100%',
-    overflow: 'hidden',
-    flex: 1,
+    ...sxOf(base.muiTablePaperProps),
     minHeight: 0,
-    backgroundColor: colors.background,
-    border: 'none',
+    overflow: 'hidden',
   },
   tableContainer: {
+    ...sxOf(base.muiTableContainerProps),
+    containerType: 'inline-size',
     flex: 1,
     minHeight: 0,
-    overflow: 'auto',
-    '&::-webkit-scrollbar': { width: '8px', height: '8px' },
-    '&::-webkit-scrollbar-track': { backgroundColor: colors.scrollbarTrackColor },
-    '&::-webkit-scrollbar-thumb': {
-      backgroundColor: colors.scrollbarColor,
-      borderRadius: '4px',
-      '&:hover': { backgroundColor: colors.scrollbarThumbHoverColor },
-    },
-    '&::-webkit-scrollbar-corner': { backgroundColor: colors.scrollbarTrackColor },
-    scrollbarWidth: 'thin',
-    scrollbarColor: `${colors.scrollbarColor} ${colors.scrollbarTrackColor}`,
+    maxHeight: 'none',
+    overflowX: 'hidden',
+    overflowY: 'auto',
   },
-  tableHead: {
-    '& .MuiTableCell-root': {
-      backgroundColor: colors.background,
-      fontSize: '11.5px',
-      fontWeight: 500,
-      color: 'var(--text-tertiary)',
-      borderBottom: '1px solid var(--border-soft)',
+  topToolbar: {
+    ...sxOf(base.muiTopToolbarProps),
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    flexWrap: 'wrap',
+    flexShrink: 0,
+    '& > div': {
+      width: '100%',
+      p: 0,
+      alignItems: 'center',
+      gap: '8px',
+      flexWrap: 'wrap',
     },
   },
   tableBody: {
-    backgroundColor: colors.background,
-    '& .MuiTableRow-root': {
-      backgroundColor: colors.background,
-      transition: 'none',
-      borderBottom: '1px solid var(--border-soft)',
-      '&:hover': {
-        backgroundColor: colors.hoverBackground,
-        transition: 'none',
-      },
+    ...sxOf(base.muiTableBodyProps),
+    '& .MuiTableRow-root.mrt-group-row .MuiTableCell-root': {
+      py: '6px',
     },
-    '& .MuiTableCell-root': {
-      fontSize: '13.5px',
-      color: 'var(--text-primary)',
-      borderColor: 'var(--border-soft)',
-    },
-    '& .edit-trigger': {
-      opacity: 0,
-      transition: 'opacity 150ms ease, color 150ms ease, border-color 150ms ease',
-    },
-    '& .MuiTableRow-root:hover .edit-trigger': {
-      opacity: 1,
+    '& .MuiTableRow-root.Mui-TableBodyCell-DetailPanel': {
+      height: 'auto',
     },
   },
   tableBodyRow: {
-    backgroundColor: colors.background,
+    cursor: 'default',
+  },
+  // La celda de información del día ocupa las columnas de Tipo/Categoría/Concepto
+  // en la fila de grupo (`.table tr.row-group` del mockup).
+  groupInfoCell: {
+    width: 'auto !important',
+    minWidth: '0 !important',
+    overflow: 'visible !important',
+    whiteSpace: 'nowrap',
+  },
+  groupCell: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '2px',
+    whiteSpace: 'nowrap',
+  },
+  groupDay: {
+    fontFamily: 'var(--font-display)',
+    fontSize: '14px',
+    fontWeight: 600,
+    color: 'var(--text-primary)',
+    marginRight: '6px',
+  },
+  groupMeta: {
+    fontSize: '12px',
+    color: 'var(--text-tertiary)',
+  },
+  // Variante `a` del mockup (`data-paytype-variant="a"` en finanzas-movimientos.html).
+  paytype: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '6px',
+    height: '22px',
+    px: '5px',
+    pr: '8px',
+    borderRadius: 'var(--radius-sm)',
+    border: '1px solid var(--border-soft)',
+    fontSize: '12px',
+    whiteSpace: 'nowrap',
+    '&.debito': pillTipoDePago(TipoDeMovimientoGasto.Debito),
+    '&.efectivo': pillTipoDePago(TipoDeMovimientoGasto.Efectivo),
+    '&.credito': pillTipoDePago(TipoDeMovimientoGasto.Credito),
+  },
+  paytypeIcon: {
+    fontSize: 13,
+  },
+  conceptoWrap: {
+    display: 'flex',
+    flexDirection: 'column',
+    minWidth: 0,
+    maxWidth: '100%',
+  },
+  conceptoSecundario: {
+    display: 'block',
+    color: 'var(--text-tertiary)',
+    fontSize: '12px',
+    lineHeight: 1.35,
+    mt: '1px',
+  },
+  monto: {
+    textAlign: 'right',
+    fontFamily: 'var(--font-mono)',
+    fontVariantNumeric: 'tabular-nums',
+    whiteSpace: 'nowrap',
+  },
+  subtotal: {
+    fontFamily: 'var(--font-mono)',
+    fontSize: '12.5px',
+    color: 'var(--text-secondary)',
+    textAlign: 'right',
+    whiteSpace: 'nowrap',
+    '& b': { color: 'var(--text-primary)', fontWeight: 500 },
+  },
+  rowActions: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '2px',
+  },
+  actionButton: {
+    width: '24px',
+    height: '24px',
+    p: 0,
+    color: 'var(--text-secondary)',
+    '&:hover': { color: 'var(--text-primary)' },
+  },
+  bulkActions: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '8px',
+    px: '12px',
+    height: 'var(--control-h-sm)',
+    border: '1px solid var(--accent-border, var(--border-soft))',
+    backgroundColor: 'var(--accent-soft)',
+    borderRadius: 'var(--radius)',
+    fontSize: '12.5px',
+  },
+  bulkText: {
+    fontSize: '12.5px',
+    color: 'var(--text-secondary)',
+    whiteSpace: 'nowrap',
+    '& b': { color: 'var(--text-primary)', fontWeight: 600 },
+    '& .num': {
+      fontFamily: 'var(--font-mono)',
+      fontVariantNumeric: 'tabular-nums',
+      color: 'var(--text-primary)',
+    },
+  },
+  bulkButton: {
+    height: '24px',
+    fontSize: '12px',
+    px: '8px',
+    minWidth: 0,
+    color: 'var(--text-secondary)',
+    '&:hover': { backgroundColor: 'var(--bg-row-hover)' },
+  },
+  divider: {
+    width: '1px',
+    height: '20px',
+    backgroundColor: 'var(--border-muted)',
+    mx: '6px',
+  },
+  spacer: { flex: 1 },
+  summary: {
+    fontSize: '12.5px',
+    color: 'var(--text-secondary)',
+    whiteSpace: 'nowrap',
   },
   filaPanel: {
     display: 'flex',
     flexDirection: 'column',
-    gap: '8px',
-    p: '12px 16px',
-    backgroundColor: 'var(--accent-soft)',
-    borderBottom: '1px solid var(--border-soft)',
+    p: '10px var(--gutter)',
+    backgroundColor: 'var(--bg-panel)',
+    borderTop: '1px solid var(--accent)',
+    borderBottom: '1px solid var(--accent)',
   },
   panelesAgregar: {
     display: 'flex',
     flexDirection: 'column',
-    backgroundColor: colors.background,
-  },
-  filaPanelTitulo: {
-    typography: 'caption',
-    color: 'text.secondary',
+    backgroundColor: 'var(--bg-panel)',
+    flexShrink: 0,
   },
   filaPanelCampos: {
     display: 'flex',
-    flexWrap: 'nowrap',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: '12px',
+    ...camposEdicion.contenedor,
   },
-  filaCampoDia: {
-    flex: '0 0 auto',
-    width: '75px',
-    '& .MuiInputBase-root': { width: '100%' },
+  filaCampoDia: camposEdicion.dia,
+  filaCampoConcepto: {
+    ...camposEdicion.concepto,
+    flex: '1 1 220px',
+    maxWidth: '280px',
   },
-  filaCampoMonto: {
-    flex: '0 0 auto',
-    width: '110px',
-    '& .MuiInputBase-root': { width: '100%' },
-  },
+  filaCampoMonto: camposEdicion.monto,
   filaCampoComentarios: {
-    flex: '0 0 400px',
-    minWidth: '140px',
+    flex: '1 1 180px',
+  },
+  filaAcciones: {
+    display: 'flex',
+    flex: '0 0 auto',
+    gap: '8px',
   },
   filaBoton: {
     flex: '0 0 auto',
@@ -140,70 +270,6 @@ export const styles: MovimientosDelMesGrillaMRTStyles = {
     height: '40px',
     p: 0,
   },
-  topToolbar: {
-    backgroundColor: colors.background,
-    display: 'flex',
-    alignItems: 'center',
-    flexShrink: 0,
-    gap: '11px',
-    px: '28px',
-    py: '16px',
-    borderBottom: '1px solid var(--border-soft)',
-    '& > .MuiBox-root': {
-      p: 0,
-      alignItems: 'center',
-    },
-  },
-  bottomToolbar: {
-    backgroundColor: colors.background,
-  },
-  toolbar: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '11px',
-  },
-  toolbarAlertBanner: {
-    '& .MuiAlert-root': {
-      backgroundColor: 'transparent',
-      color: 'var(--text-secondary)',
-    },
-    '& .MuiAlert-message': {
-      p: 0,
-    },
-    '& .MuiStack-root': {
-      fontSize: '13px',
-    },
-    '& span': {
-      fontSize: '13px',
-    },
-    '& .MuiChip-root': {
-      backgroundColor: 'var(--bg-elevated)',
-      color: 'var(--text-primary)',
-      fontSize: '13px',
-      height: '24px',
-      '& .MuiChip-label': {
-        fontSize: '13px',
-      },
-      '& .MuiChip-deleteIcon': {
-        fontSize: '16px',
-        color: 'var(--text-tertiary)',
-      },
-    },
-  },
-  toolBtn: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '6px',
-  },
-  spacer: { flex: 1 },
-  sumaLabel: {
-    fontSize: '13px',
-    color: 'var(--text-secondary)',
-    display: 'flex',
-    alignItems: 'center',
-    gap: '5px',
-  },
-  sumaValue: { color: 'var(--text-primary)' },
   skeleton: {
     opacity: 0.6,
   },

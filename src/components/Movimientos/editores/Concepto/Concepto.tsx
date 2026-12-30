@@ -1,7 +1,8 @@
 import { CategoriaUIMovimiento, MovimientoGastoGrilla } from '@/lib/definitions';
 import { Autocomplete, Box, TextField, autocompleteClasses, outlinedInputClasses } from '@mui/material';
 import { GridFilterInputValueProps, GridFilterOperator } from '@mui/x-data-grid';
-import { useImperativeHandle, useRef, useState, KeyboardEvent, Ref, ChangeEvent } from 'react';
+import { useId, useImperativeHandle, useRef, useState, KeyboardEvent, Ref, ChangeEvent } from 'react';
+import { camposEdicion } from '../campos.styles';
 
 interface ConceptoProps {
   categoriasMovimiento: CategoriaUIMovimiento[];
@@ -10,7 +11,10 @@ interface ConceptoProps {
   onTabPressed: () => void;
   size?: 'small' | 'medium' | 'grid';
   label?: string;
+  ariaLabel?: string;
+  listaCompacta?: boolean;
 }
+
 const Concepto = ({
   categoriasMovimiento,
   conceptoInicial,
@@ -18,7 +22,10 @@ const Concepto = ({
   onTabPressed,
   size,
   label,
+  ariaLabel,
+  listaCompacta = false,
 }: ConceptoProps) => {
+  const id = useId();
   const ref = useRef<HTMLElement>(null);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -46,7 +53,7 @@ const Concepto = ({
       }}
     >
       <Autocomplete
-        id="concepto"
+        id={id}
         className="input-concepto"
         ref={ref}
         onKeyDown={handleKeyDown}
@@ -56,12 +63,15 @@ const Concepto = ({
         getOptionLabel={(option: CategoriaUIMovimiento) => option.nombre}
         value={conceptoInicial}
         size={finalSize}
+        slotProps={listaCompacta ? { paper: { sx: camposEdicion.listaDesplegable } } : undefined}
         onChange={(_, newValue) => {
           if (newValue) {
             onConceptoModificado(newValue);
           }
         }}
-        renderInput={(params) => <TextField label={label} {...params} />}
+        renderInput={(params) => (
+          <TextField label={label} {...params} inputProps={{ ...params.inputProps, 'aria-label': ariaLabel }} />
+        )}
       />
     </Box>
   );

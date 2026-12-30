@@ -3,13 +3,35 @@ import { Box, IconButton, SxProps, Tooltip, Typography } from '@mui/material';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 
-const CopyButton = ({ onClick, isCopied }: { onClick: () => void; isCopied: boolean }) => (
+const CopyButton = ({
+  onClick,
+  isCopied,
+  isHovering,
+}: {
+  onClick: () => void;
+  isCopied: boolean;
+  isHovering: boolean;
+}) => (
   <Tooltip title="Copied!" placement="top" open={isCopied}>
-    <IconButton onClick={onClick} size="small" aria-label="copy">
+    <IconButton
+      onClick={onClick}
+      size="small"
+      aria-label="copy"
+      sx={{
+        width: 16,
+        height: 16,
+        minWidth: 0,
+        p: 0,
+        opacity: isHovering ? 1 : 0,
+        pointerEvents: isHovering ? 'auto' : 'none',
+        transition: 'opacity 0.12s',
+        '& .MuiSvgIcon-root': { fontSize: 12 },
+      }}
+    >
       {isCopied ? (
-        <CheckCircleIcon fontSize="small" sx={{ color: 'lightgreen' }} />
+        <CheckCircleIcon sx={{ color: 'lightgreen' }} />
       ) : (
-        <ContentCopyIcon fontSize="small" />
+        <ContentCopyIcon />
       )}
     </IconButton>
   </Tooltip>
@@ -21,6 +43,7 @@ interface TextWithCopyProps {
   copyButtonAlignment?: 'left' | 'right';
   maxWidth?: number | string;
   displaySx?: SxProps;
+  wrap?: boolean;
 }
 
 export const TextWithCopy = ({
@@ -29,6 +52,7 @@ export const TextWithCopy = ({
   copyButtonAlignment = 'left',
   maxWidth = '100%',
   displaySx,
+  wrap = false,
 }: TextWithCopyProps) => {
   const [isCopied, setIsCopied] = useState(false);
   const [isHovering, setIsHovering] = useState(false);
@@ -45,18 +69,29 @@ export const TextWithCopy = ({
     <Box
       onMouseEnter={() => setIsHovering(true)}
       onMouseLeave={() => setIsHovering(false)}
-      sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, maxWidth }}
+      sx={{ display: 'inline-flex', alignItems: wrap ? 'flex-start' : 'center', gap: '4px', maxWidth }}
     >
-      {copyButtonAlignment === 'left' && iconVisibility && <CopyButton onClick={handleCopy} isCopied={isCopied} />}
+      {copyButtonAlignment === 'left' && (
+        <CopyButton onClick={handleCopy} isCopied={isCopied} isHovering={iconVisibility} />
+      )}
       <Typography
         variant="body2"
-        noWrap
+        noWrap={!wrap}
         title={displayText}
-        sx={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', ...displaySx }}
+        sx={{
+          flex: 1,
+          minWidth: 0,
+          overflow: 'hidden',
+          whiteSpace: wrap ? 'normal' : 'nowrap',
+          textOverflow: wrap ? 'clip' : 'ellipsis',
+          ...displaySx,
+        }}
       >
         {displayText}
       </Typography>
-      {copyButtonAlignment !== 'left' && iconVisibility && <CopyButton onClick={handleCopy} isCopied={isCopied} />}
+      {copyButtonAlignment !== 'left' && (
+        <CopyButton onClick={handleCopy} isCopied={isCopied} isHovering={iconVisibility} />
+      )}
     </Box>
   );
 };

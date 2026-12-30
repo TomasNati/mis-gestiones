@@ -4,6 +4,7 @@ import LocalAtmIcon from '@mui/icons-material/LocalAtm';
 import CreditCardIcon from '@mui/icons-material/CreditCard';
 import AccountBalanceIcon from '@mui/icons-material/AccountBalance';
 import { Box, IconButton, Tooltip } from '@mui/material';
+import * as styles from './TipoDePago.styles';
 
 const TipoDePagoVista = ({ tipoDePago }: { tipoDePago: TipoDeMovimientoGasto }) => {
   return (
@@ -27,6 +28,12 @@ const TipoDePagoVista = ({ tipoDePago }: { tipoDePago: TipoDeMovimientoGasto }) 
   );
 };
 
+const opcionesTipoDePago = [
+  { valor: TipoDeMovimientoGasto.Efectivo, nombre: 'Efectivo', atajo: 'E', Icono: LocalAtmIcon },
+  { valor: TipoDeMovimientoGasto.Debito, nombre: 'Débito', atajo: 'D', Icono: AccountBalanceIcon },
+  { valor: TipoDeMovimientoGasto.Credito, nombre: 'Crédito', atajo: 'C', Icono: CreditCardIcon },
+];
+
 const borderDefinitions = [
   { borderStyle: 'none', borderProps: {} },
   {
@@ -43,6 +50,7 @@ interface TipoDePagoEdicionProps {
   onTipoDePagoChange: (tipoDePago: TipoDeMovimientoGasto) => void;
   onTabPressed: () => void;
   borderStyle?: 'none' | 'solid';
+  segmentado?: boolean;
 }
 
 const TipoDePagoEdicion = ({
@@ -50,12 +58,9 @@ const TipoDePagoEdicion = ({
   onTipoDePagoChange,
   onTabPressed,
   borderStyle,
+  segmentado = false,
 }: TipoDePagoEdicionProps) => {
   const [tipoDePago, setTipoDePago] = useState<TipoDeMovimientoGasto | undefined>(tipoDepagoInicial);
-
-  const colorEfectivo = tipoDePago === TipoDeMovimientoGasto.Efectivo ? 'primary' : 'default';
-  const colorDebito = tipoDePago === TipoDeMovimientoGasto.Debito ? 'primary' : 'default';
-  const colorCredito = tipoDePago === TipoDeMovimientoGasto.Credito ? 'primary' : 'default';
 
   const borderStyles = borderDefinitions.find((border) => border.borderStyle === borderStyle) || borderDefinitions[0];
 
@@ -77,31 +82,24 @@ const TipoDePagoEdicion = ({
   };
 
   return (
-    <Box sx={{ ...borderStyles.borderProps }}>
-      <IconButton
-        onKeyDown={handleKeyDown}
-        color={colorEfectivo}
-        aria-label="Efectivo"
-        onClick={() => onTipoDePagoModificado(TipoDeMovimientoGasto.Efectivo)}
-      >
-        <LocalAtmIcon />
-      </IconButton>
-      <IconButton
-        onKeyDown={handleKeyDown}
-        color={colorDebito}
-        aria-label="Débito"
-        onClick={() => onTipoDePagoModificado(TipoDeMovimientoGasto.Debito)}
-      >
-        <AccountBalanceIcon />
-      </IconButton>
-      <IconButton
-        onKeyDown={handleKeyDown}
-        color={colorCredito}
-        aria-label="Crédito"
-        onClick={() => onTipoDePagoModificado(TipoDeMovimientoGasto.Credito)}
-      >
-        <CreditCardIcon />
-      </IconButton>
+    <Box sx={segmentado ? styles.segmentado : borderStyles.borderProps}>
+      {opcionesTipoDePago.map(({ valor, nombre, atajo, Icono }) => {
+        const seleccionado = tipoDePago === valor;
+        return (
+          <IconButton
+            key={valor}
+            onKeyDown={handleKeyDown}
+            color={seleccionado ? 'primary' : 'default'}
+            aria-label={nombre}
+            aria-pressed={seleccionado}
+            title={segmentado ? `${nombre} (${atajo})` : undefined}
+            onClick={() => onTipoDePagoModificado(valor)}
+            sx={segmentado ? styles.botonSegmentado(valor, seleccionado) : undefined}
+          >
+            <Icono />
+          </IconButton>
+        );
+      })}
     </Box>
   );
 };
