@@ -1,4 +1,9 @@
 import type { CSSProperties } from 'react';
+import type { SxProps } from '@mui/system';
+import { MRT_SURFACE_PAGE, mrtTableStyleProps } from '../ui/table/mrtTable';
+
+const baseBodyProps = mrtTableStyleProps({ surface: MRT_SURFACE_PAGE }).muiTableBodyProps;
+const baseBodySx = ((baseBodyProps?.sx ?? {}) as SxProps) as Record<string, unknown>;
 
 export const columnWidths = {
   descripcion: 280,
@@ -138,13 +143,24 @@ export const styles = {
     minWidth: 0,
     '& .MuiTableCell-root': { padding: '8px 10px', verticalAlign: 'middle' },
   },
-  bodyRow: (isCategoryRow: boolean, isActive: boolean, surface: string) => ({
+  tableBody: {
+    ...baseBodySx,
+    '& .MuiTableRow-root.mrt-group-row': {
+      height: 'var(--row-h)',
+      backgroundColor: 'var(--bg-elevated) !important',
+      cursor: 'default',
+      '&:hover': { backgroundColor: 'var(--bg-elevated) !important' },
+    },
+  },
+  bodyRow: (isCategoryRow: boolean, isActive: boolean, hasPendingChanges = false) => ({
     opacity: !isActive ? 0.55 : 1,
-    backgroundColor: isCategoryRow ? 'var(--bg-panel) !important' : `${surface} !important`,
     '& .MuiTableCell-root': {
       fontWeight: isCategoryRow ? 600 : 400,
       borderBottom: '1px solid var(--border-muted)',
     },
+    '& .MuiTableCell-root:first-of-type': hasPendingChanges
+      ? { boxShadow: 'inset 2px 0 0 var(--accent)' }
+      : {},
   }),
   headCell: { fontSize: 11.5, color: 'var(--text-tertiary)', fontWeight: 600 },
 };

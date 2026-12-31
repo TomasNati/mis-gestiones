@@ -1,9 +1,9 @@
 'use client';
 
 import { obtenerGastosEstimadosPorAnio } from '@/lib/orm/data';
-import { Box, Breadcrumbs, Link, Typography } from '@mui/material';
+import { Box, Breadcrumbs, Link, Tooltip, Typography } from '@mui/material';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { GastoEstimadoAnualUI, months } from '@/lib/definitions';
+import { GastoEstimadoAnualUI, GastoEstimadoItemDelMes, months } from '@/lib/definitions';
 import { SeleccionadorPeriodo } from '@/components/comun/SeleccionadorPeriodo';
 import { AnioConMeses } from '@/components/comun/seleccionadorPeriodoHelper';
 import { SonIguales, transformNumberToCurrenty } from '@/lib/helpers';
@@ -272,6 +272,67 @@ const PresupuestoDelMes = () => {
     setRowsActuales(rows);
     setToast({ open: true, msg: 'Cambios guardados', sub: `${savedCount} ítem(s)` });
   }, []);
+
+  const cambiosPorCategoria = useMemo(() => {
+    const porCategoria = new Map<
+      string,
+      { subcategoria: string; mes?: string; estimado: number }[]
+    >();
+    for (const row of rowsActuales) {
+      const cambiosDelRow = months
+        .map((mes) => ({ mes, item: row[mes] as GastoEstimadoItemDelMes | undefined }))
+        .filter(({ item }) => item?.modificado);
+      if (!cambiosDelRow.length) continue;
+      const categoria = row.categoriaNombre || 'Sin categoría';
+      const lista = porCategoria.get(categoria) ?? [];
+      for (const { mes, item } of cambiosDelRow) {
+        lista.push({
+          subcategoria: row.descripcion,
+          mes: cambiosDelRow.length > 1 ? mes : undefined,
+          estimado: item?.estimado || 0,
+        });
+      }
+      porCategoria.set(categoria, lista);
+    }
+    return Array.from(porCategoria.entries()).map(([categoria, items]) => ({ categoria, items }));
+  }, [rowsActuales]);
+
+  const tooltipCambiosPendientes =
+    cambiosPorCategoria.length > 0 ? (
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 220, maxWidth: 360 }}>
+        {cambiosPorCategoria.map(({ categoria, items }) => (
+          <Box key={categoria}>
+            <Box sx={{ fontWeight: 600, fontSize: 12, color: 'var(--text-primary)', mb: 0.25 }}>{categoria}</Box>
+            {items.map((item, idx) => (
+              <Box
+                key={`${item.subcategoria}-${item.mes ?? ''}-${idx}`}
+                sx={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  gap: 2,
+                  fontSize: 12,
+                  lineHeight: 1.5,
+                  color: 'var(--text-secondary)',
+                }}
+              >
+                <Box component="span">
+                  {item.subcategoria}
+                  {item.mes ? (
+                    <Box component="span" sx={{ color: 'var(--text-tertiary)' }}>
+                      {' '}
+                      ({item.mes})
+                    </Box>
+                  ) : null}
+                </Box>
+                <Box component="span" sx={{ fontFamily: 'var(--font-mono)', color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>
+                  {formatCurrency(item.estimado)}
+                </Box>
+              </Box>
+            ))}
+          </Box>
+        ))}
+      </Box>
+    ) : null;
 
   const activeFilterCount = (filters.vista !== 'ambos' ? 1 : 0) + filters.estados.length;
   const hayMeses = mesesElegidos.length > 0;
@@ -826,23 +887,46 @@ const PresupuestoDelMes = () => {
               >
                 <UndoIcon sx={{ fontSize: 16 }} /> Descartar
               </Box>
-              <Box
-                component="button"
-                type="button"
-                onClick={onGuardar}
-                disabled={cambiosPendientes === 0 || !!gridActions?.isSaving}
-                sx={actionBtnSx(true, cambiosPendientes === 0 || !!gridActions?.isSaving)}
+              <Tooltip
+                arrow
+                placement="top"
+                title={tooltipCambiosPendientes || ''}
+                slotProps={{
+                  tooltip: {
+                    sx: {
+                      bgcolor: 'var(--bg-overlay)',
+                      color: 'var(--text-primary)',
+                      border: '1px solid var(--border-soft)',
+                      borderRadius: 'var(--radius)',
+                      boxShadow: 'var(--shadow-overlay)',
+                      p: 1.25,
+                      maxHeight: 360,
+                      '& .MuiTooltip-arrow': { color: 'var(--bg-overlay)' },
+                    },
+                  },
+                  popper: { sx: { zIndex: 1500 } },
+                }}
               >
-                <SaveIcon sx={{ fontSize: 16 }} /> Guardar cambios
-                {cambiosPendientes > 0 ? (
+                <Box component="span" sx={{ display: 'inline-flex' }}>
                   <Box
-                    component="span"
-                    sx={{ ml: 0.5, bgcolor: 'rgba(255,255,255,0.2)', px: 0.75, borderRadius: '999px', fontSize: 11 }}
+                    component="button"
+                    type="button"
+                    onClick={onGuardar}
+                    disabled={cambiosPendientes === 0 || !!gridActions?.isSaving}
+                    sx={actionBtnSx(true, cambiosPendientes === 0 || !!gridActions?.isSaving)}
                   >
-                    {cambiosPendientes}
+                    <SaveIcon sx={{ fontSize: 16 }} /> Guardar cambios
+                    {cambiosPendientes > 0 ? (
+                      <Box
+                        component="span"
+                        sx={{ ml: 0.5, bgcolor: 'rgba(255,255,255,0.2)', px: 0.75, borderRadius: '999px', fontSize: 11 }}
+                      >
+                        {cambiosPendientes}
+                      </Box>
+                    ) : null}
                   </Box>
-                ) : null}
-              </Box>
+                </Box>
+              </Tooltip>
             </Box>
 
             <Box sx={{ flex: 1 }} />
