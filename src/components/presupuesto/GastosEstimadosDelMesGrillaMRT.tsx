@@ -10,6 +10,7 @@ import {
   MRT_ExpandButton,
   useMaterialReactTable,
   type MRT_ColumnDef,
+  type MRT_Row,
   type MRT_RowSelectionState,
 } from 'material-react-table';
 import { Box } from '@mui/material';
@@ -84,6 +85,11 @@ export const getMontoMes = (row: GastoEstimadoAnualUI, mes: string, field: 'esti
   const item = row[mes] as GastoEstimadoItemDelMes | undefined;
   return item?.[field] || 0;
 };
+
+const groupHasPendingChanges = (row: MRT_Row<Row>, meses: string[]) =>
+  row.getLeafRows().some((leaf) =>
+    meses.some((mes) => Boolean((leaf.original[mes] as GastoEstimadoItemDelMes | undefined)?.modificado)),
+  );
 
 export const calcPromedio = (row: GastoEstimadoAnualUI, meses: string[], field: 'estimado' | 'real') => {
   if (!meses.length) return 0;
@@ -241,30 +247,6 @@ export const GastosEstimadosDelMesGrillaMRT = ({
         header: 'Categoría',
         accessorFn: (row) => row.categoriaNombre || '',
         enableGrouping: true,
-      },
-      {
-        id: 'descripcion',
-        header: 'Subcategoría',
-        accessorFn: (row) => row.descripcion,
-        size: columnWidths.descripcion,
-        grow: false,
-        enableGrouping: false,
-        Cell: ({ row }) => {
-          const r = row.original;
-          return (
-            <Box sx={styles.descriptionCell(false)}>
-              <Box sx={styles.descriptionText(false)}>
-                <EntidadNombre nombre={r.descripcion} active={r.activo} />
-              </Box>
-              {!r.activo ? (
-                <Box component="span" sx={styles.inactiveBadge}>
-                  Inactiva
-                </Box>
-              ) : null}
-            </Box>
-          );
-        },
-        Footer: () => <Box sx={styles.totalFooter}>Total</Box>,
       },
     ];
 
@@ -427,6 +409,16 @@ export const GastosEstimadosDelMesGrillaMRT = ({
     return [...base, ...monthCols, promedioCol];
   }, [allMonths, visibleMonthCols, mesActualNombre, filters.vista, filteredRows, handleEstimateChange, editingCell]);
 
+  const columnOrder = useMemo(
+    () => [
+      'mrt-row-select',
+      'mrt-row-expand',
+      ...visibleMonthCols.map((mes) => `mes_${mes}`),
+      'promedio',
+    ],
+    [visibleMonthCols],
+  );
+
   const table = useMaterialReactTable({
     columns,
     data: filteredRows,
@@ -434,6 +426,9 @@ export const GastosEstimadosDelMesGrillaMRT = ({
     state: {
       rowSelection,
       grouping: ['categoriaNombre'],
+      // Explícito para respetar el orden del selector de período (MRT si no agrega
+      // las columnas nuevas al final) y dejar la selección antes de Categoría.
+      columnOrder,
       isLoading: isLoading || isSaving,
       showProgressBars: isLoading || isSaving,
     },
@@ -455,11 +450,29 @@ export const GastosEstimadosDelMesGrillaMRT = ({
     groupedColumnMode: 'remove',
     enableExpanding: true,
     displayColumnDefOptions: {
+      'mrt-row-select': {
+        size: 44,
+      },
       'mrt-row-expand': {
         header: 'Categoría',
-        size: 260,
+        size: columnWidths.descripcion,
+        Footer: () => <Box sx={styles.totalFooter}>Total</Box>,
         Cell: ({ row, table, staticRowIndex }) => {
-          if (!row.getIsGrouped()) return null;
+          if (!row.getIsGrouped()) {
+            const r = row.original;
+            return (
+              <Box sx={styles.descriptionCell(false)}>
+                <Box sx={styles.descriptionText(false)}>
+                  <EntidadNombre nombre={r.descripcion} active={r.activo} />
+                </Box>
+                {!r.activo ? (
+                  <Box component="span" sx={styles.inactiveBadge}>
+                    Inactiva
+                  </Box>
+                ) : null}
+              </Box>
+            );
+          }
           return (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
               <MRT_ExpandButton row={row} table={table} staticRowIndex={staticRowIndex} />
@@ -478,10 +491,19 @@ export const GastosEstimadosDelMesGrillaMRT = ({
     ...mrtTableStyleProps({ surface: MRT_SURFACE_PAGE }),
     muiTableContainerProps: { sx: styles.tableContainer },
     muiTableProps: { size: 'small', sx: styles.table },
-    muiTableBodyRowProps: ({ row }) => ({
-      hover: false,
-      sx: styles.bodyRow(row.getIsGrouped(), row.original.activo, MRT_SURFACE_PAGE),
-    }),
+    muiTableBodyProps: { sx: styles.tableBody },
+    muiTableBodyRowProps: ({ row }) => {
+      const isCategoryRow = row.getIsGrouped();
+      return {
+        hover: false,
+        className: isCategoryRow ? 'mrt-group-row' : undefined,
+        sx: styles.bodyRow(
+          isCategoryRow,
+          row.original.activo,
+          isCategoryRow && groupHasPendingChanges(row, allMonths),
+        ),
+      };
+    },
     muiTableHeadCellProps: { sx: styles.headCell },
   });
 

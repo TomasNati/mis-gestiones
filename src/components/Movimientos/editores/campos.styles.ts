@@ -7,11 +7,11 @@ const camposEdicion = {
   },
   dia: {
     flex: '0 0 auto',
-    width: '44px',
-    '& .MuiInputBase-root': { width: '100%', padding: '8.5px 4px' },
+    width: '64px',
+    '& .MuiInputBase-root': { width: '100%', padding: '8.5px 6px' },
     '& .MuiInputBase-input': { fontFamily: 'var(--font-mono)', padding: 0 },
     '& .MuiInputLabel-root': { maxWidth: 'none' },
-    '& .MuiInputLabel-root:not(.MuiInputLabel-shrink)': { transform: 'translate(8px, 10px) scale(1)' },
+    '& .MuiInputLabel-root:not(.MuiInputLabel-shrink)': { transform: 'translate(10px, 10px) scale(1)' },
   },
   concepto: {
     '&& .input-concepto > div': { width: '100%' },
